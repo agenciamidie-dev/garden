@@ -115,9 +115,25 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   Localmente, dá para testar o envio com um SMTP falso (porta 2525).
 - Leitura automática de hora em hora: ainda não (decisão do Nathan: depois de validar o envio).
 
+## Modelos de e-mail em rotação (Configurações, E-mails)
+
+- Tabela `modelos_email` (migração `20261128160000_modelos_email.sql`): nome, toque (`email_1` ou
+  `email_2`), assunto, corpo, ativo. **No máximo 3 ativos por toque**, conferido por gatilho no banco.
+- Regras sem banco em `src/lib/domain/modelos.ts` (com testes): variáveis (`{{decisor}}`,
+  `{{primeiro_nome}}`, `{{rede}}`, `{{segmento}}`, `{{cidade}}`, `{{uf}}`, `{{unidades}}`), toque do
+  lead (primeiro e-mail é o E-mail 1, os seguintes o E-mail 2), próximo da rotação (o ativo menos
+  usado; empate fica com o mais antigo) e estatísticas.
+- `enviar_email` com `modelo: "rotacao"` (ou o id) preenche o texto do modelo com os dados do lead.
+  Assunto e corpo próprios substituem o texto, mas o envio conta para o modelo.
+- O segundo e-mail leva o cartão de E-mail 1, WhatsApp 1 ou Ligação para E-mail 2.
+- Cada e-mail guarda `modelo_id` e `toque`; cada resposta guarda `responde_a` (o e-mail respondido,
+  pelo Message-ID, ou o último enviado ao lead quando a ligação é pelo remetente).
+- Estatísticas (`estatisticas_modelos`, tela Configurações): enviados, respondidos, taxa, viraram
+  lead (o lead está no Comercial) e pediram saída. Serviço em `src/lib/email/servico-modelos.ts`.
+
 ## Menu e telas
 
-- Menu lateral (igual ao MIDIE360): Dashboard, Outbound, Comercial e E-mails. Para pôr um
+- Menu lateral (igual ao MIDIE360): Dashboard, Outbound, Comercial, E-mails e Configurações. Para pôr um
   item novo, mexa em `ITENS` (`src/components/menu-lateral.tsx`). Toda tela dentro de `src/app/(app)/`
   já exige login pelo layout.
 - `/` leva ao Dashboard; `/pipeline` (endereço antigo) leva ao Outbound.

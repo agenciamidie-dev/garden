@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Send,
+  Settings,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ const ITENS: { href: string; nome: string; icone: LucideIcon }[] = [
   { href: "/outbound", nome: "Outbound", icone: Send },
   { href: "/comercial", nome: "Comercial", icone: Handshake },
   { href: "/emails", nome: "E-mails", icone: Mail },
+  { href: "/configuracoes", nome: "Configurações", icone: Settings },
 ];
 
 const CHAVE_RECOLHIDO = "garden:menu-recolhido";

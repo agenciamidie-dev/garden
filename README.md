@@ -81,7 +81,13 @@ com os dados da ficha".
 
 ### E-mail (caixa contato@agenciamidie.com, Titan)
 
-Ferramentas do MCP: `enviar_email`, `aprovar_rascunhos`, `ler_respostas`, `status_email`.
+Ferramentas do MCP: `enviar_email`, `aprovar_rascunhos`, `ler_respostas`, `status_email`,
+`listar_modelos`, `criar_modelo`, `atualizar_modelo` e `estatisticas_modelos`.
+
+Modelos em rotação (até 3 ativos por toque, Configurações, E-mails): envie com `"modelo":"rotacao"`
+e sem assunto e corpo; o Garden escolhe o modelo menos usado e preenche `{{primeiro_nome}}`, `{{rede}}`
+etc. Rotas: `GET/POST /api/emails/modelos`, `PATCH /api/emails/modelos/{id}`,
+`GET /api/emails/modelos/estatisticas?desde=2026-11-01`.
 
 ```bash
 # enviar (ou "modo":"rascunho" para o Nathan aprovar na tela E-mails)

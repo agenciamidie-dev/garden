@@ -26,6 +26,13 @@ import {
   lerRespostas,
   statusEmail,
 } from "@/lib/email/servico-email";
+import {
+  atualizarModelo,
+  criarModelo,
+  estatisticasModelos,
+  listarModelos,
+} from "@/lib/email/servico-modelos";
+import { VARIAVEIS } from "@/lib/domain/modelos";
 
 // SMTP e IMAP podem levar alguns segundos
 export const maxDuration = 60;
@@ -144,7 +151,7 @@ const FERRAMENTAS = [
   {
     name: "enviar_email",
     description:
-      'Envia um e-mail em texto simples para o e-mail de expansão do lead, pela caixa contato@agenciamidie.com. Recusa lead sem e-mail, "não contatar" ou descartado, e recusa quando o limite diário acabou. O rodapé "responda SAIR" é colocado sozinho. modo "rascunho" não envia: guarda para o Nathan aprovar. Se o lead estava na Lista, vai para E-mail 1.',
+      'Envia um e-mail em texto simples para o e-mail de expansão do lead, pela caixa contato@agenciamidie.com. Recusa lead sem e-mail, "não contatar" ou descartado, e recusa quando o limite diário acabou. O rodapé "responda SAIR" é colocado sozinho. modo "rascunho" não envia: guarda para o Nathan aprovar. Se o lead estava na Lista, vai para E-mail 1; o segundo e-mail leva para E-mail 2. Use modelo "rotacao" para o Garden escolher o modelo do toque (Configurações, E-mails) e preencher com os dados do lead; assunto e corpo ficam opcionais.',
     inputSchema: {
       type: "object",
       properties: {
@@ -152,8 +159,13 @@ const FERRAMENTAS = [
         assunto: { type: "string" },
         corpo: { type: "string", description: "Texto simples, sem HTML" },
         modo: { type: "string", enum: ["enviar", "rascunho"], description: "Padrão: enviar" },
+        modelo: {
+          type: "string",
+          description:
+            '"rotacao" (o modelo ativo menos usado do toque) ou o id de um modelo. Com modelo, assunto e corpo são opcionais: se vierem, substituem o texto do modelo, mas o envio conta para ele.',
+        },
       },
-      required: ["lead_id", "assunto", "corpo"],
+      required: ["lead_id"],
     },
   },
   {
@@ -181,6 +193,56 @@ const FERRAMENTAS = [
       type: "object",
       properties: {
         desde: { type: "string", description: "Data, ex.: 2026-11-28. Padrão: últimos 7 dias" },
+      },
+    },
+  },
+  {
+    name: "listar_modelos",
+    description:
+      "Lista os modelos de e-mail (até 3 ativos por toque: email_1 e email_2) com assunto, corpo e se estão ativos.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "criar_modelo",
+    description:
+      "Cria um modelo de e-mail para a rotação. Variáveis: {{decisor}}, {{primeiro_nome}}, {{rede}}, {{segmento}}, {{cidade}}, {{uf}}, {{unidades}}. Máximo de 3 ativos por toque: para criar um quarto, desative outro antes (ou crie com ativo false).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        nome: { type: "string", description: "Nome curto para comparar nas estatísticas" },
+        toque: { type: "string", enum: ["email_1", "email_2"] },
+        assunto: { type: "string" },
+        corpo: { type: "string", description: "Texto simples. O rodapé SAIR é colocado sozinho" },
+        ativo: { type: "boolean", description: "Padrão: true" },
+      },
+      required: ["nome", "toque", "assunto", "corpo"],
+    },
+  },
+  {
+    name: "atualizar_modelo",
+    description:
+      "Edita um modelo de e-mail, inclusive ativar (ativo true) e desativar (ativo false).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string" },
+        nome: { type: "string" },
+        toque: { type: "string", enum: ["email_1", "email_2"] },
+        assunto: { type: "string" },
+        corpo: { type: "string" },
+        ativo: { type: "boolean" },
+      },
+      required: ["id"],
+    },
+  },
+  {
+    name: "estatisticas_modelos",
+    description:
+      "Números de cada modelo de e-mail: enviados, respondidos, taxa de resposta (%), quantos viraram lead e quantos pediram para sair. Use para descobrir qual modelo funciona melhor.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desde: { type: "string", description: "Data de envio inicial, ex.: 2026-11-01" },
       },
     },
   },
@@ -227,6 +289,14 @@ async function chamar(nome: string, a: Args, agente: Agente): Promise<Resposta |
       return aprovarRascunhos(a.ids, agente.nome);
     case "ler_respostas":
       return lerRespostas(a.desde);
+    case "listar_modelos":
+      return { status: 200, corpo: { modelos: await listarModelos(), variaveis: VARIAVEIS } };
+    case "criar_modelo":
+      return criarModelo(a, agente.nome);
+    case "atualizar_modelo":
+      return atualizarModelo(idTexto, resto);
+    case "estatisticas_modelos":
+      return estatisticasModelos(a.desde);
     case "status_email":
       return statusEmail();
     default:

@@ -29,10 +29,12 @@ import {
   validarMensagem,
 } from "@/lib/domain/email";
 import { aplicarMudanca } from "@/lib/domain/leads";
+import { preencher, toqueDoLead, type Toque } from "@/lib/domain/modelos";
 import { linhaParaLead, mudancaParaLinha } from "@/lib/leads/mapa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buscarTodas, emLotes } from "@/lib/supabase/paginar";
 import { configEmail, limiteDiario, type ConfigEmail } from "./config";
+import { escolherModelo } from "./servico-modelos";
 import {
   enviarPorSmtp,
   guardarEmEnviados,
@@ -155,9 +157,17 @@ async function despachar(email: Linha, por: string, c: ConfigEmail): Promise<Res
     regra: "enviar_email",
   });
 
-  // decisão do Nathan: o primeiro e-mail tira o lead da Lista sozinho
-  if (lead.etapa === "lista") {
-    const m = aplicarMudanca(linhaParaLead(lead), { para: "email_1" }, por);
+  // decisão do Nathan: o e-mail anda o cartão sozinho na cadência. O
+  // primeiro tira da Lista para E-mail 1; o segundo leva para E-mail 2.
+  const ANTES_DO_EMAIL_2 = ["email_1", "whatsapp_1", "ligacao"];
+  const para =
+    lead.etapa === "lista"
+      ? "email_1"
+      : email.toque === "email_2" && ANTES_DO_EMAIL_2.includes(String(lead.etapa))
+        ? "email_2"
+        : null;
+  if (para) {
+    const m = aplicarMudanca(linhaParaLead(lead), { para }, por);
     if (m.ok) await sb.from("leads").update(mudancaParaLinha(m.lead, por)).eq("id", lead.id);
   }
 
@@ -175,15 +185,19 @@ async function despachar(email: Linha, por: string, c: ConfigEmail): Promise<Res
 
 export async function enviarEmail(
   leadId: string,
-  entrada: { assunto?: unknown; corpo?: unknown; modo?: unknown },
+  entrada: { assunto?: unknown; corpo?: unknown; modo?: unknown; modelo?: unknown },
   agente: Agente,
 ): Promise<Resposta> {
   if (!UUID.test(leadId)) return erro(404, "Lead não encontrado.");
   const modo = entrada.modo ?? "enviar";
   if (modo !== "enviar" && modo !== "rascunho")
     return erro(400, 'modo precisa ser "enviar" ou "rascunho".');
-  const erros = validarMensagem(entrada.assunto, entrada.corpo);
-  if (erros.length) return erro(400, "Dados inválidos.", { erros });
+  const pedidoModelo =
+    typeof entrada.modelo === "string" && entrada.modelo.trim() ? entrada.modelo.trim() : null;
+  if (!pedidoModelo) {
+    const erros = validarMensagem(entrada.assunto, entrada.corpo);
+    if (erros.length) return erro(400, "Dados inválidos.", { erros });
+  }
 
   const c = configEmail();
   if (modo === "enviar" && !c.ok) {
@@ -202,26 +216,68 @@ export async function enviarEmail(
     });
   }
 
+  // Toque da cadência: o primeiro e-mail ao lead é o E-mail 1; os outros, o E-mail 2.
+  const { count: jaEnviados } = await sb
+    .from("emails")
+    .select("id", { count: "exact", head: true })
+    .eq("lead_id", leadId)
+    .eq("direcao", "enviado")
+    .in("status", ["enviando", "enviado"]);
+  let toque: Toque = toqueDoLead(jaEnviados ?? 0);
+
+  // Com modelo, o texto vem dele (preenchido com os dados do lead), a não
+  // ser que o agente mande assunto e corpo próprios: aí o texto é dele, mas
+  // o envio continua contando para o modelo nas estatísticas.
+  let assunto = String(entrada.assunto ?? "");
+  let corpo = String(entrada.corpo ?? "");
+  let modeloId: string | null = null;
+  let modeloNome: string | null = null;
+  if (pedidoModelo) {
+    const m = await escolherModelo(pedidoModelo, toque);
+    if (!m.ok) return erro(409, m.erro);
+    modeloId = m.modelo.id;
+    modeloNome = m.modelo.nome;
+    toque = m.modelo.toque;
+    const dados = {
+      decisor: lead.decisor,
+      rede: lead.rede,
+      segmento: lead.segmento,
+      cidade: lead.cidade,
+      uf: lead.uf,
+      unidades: lead.unidades,
+    };
+    if (!assunto.trim()) assunto = preencher(m.modelo.assunto, dados);
+    if (!corpo.trim()) corpo = preencher(m.modelo.corpo, dados);
+    const erros = validarMensagem(assunto, corpo);
+    if (erros.length) return erro(400, "Dados inválidos.", { erros });
+  }
+
   const { data: email, error } = await sb
     .from("emails")
     .insert({
       lead_id: leadId,
       direcao: "enviado",
       status: "rascunho",
-      assunto: String(entrada.assunto).trim(),
-      corpo: corpoComRodape(String(entrada.corpo)),
+      assunto: assunto.trim(),
+      corpo: corpoComRodape(corpo),
       para: destino.para,
       criado_por: agente.nome,
+      modelo_id: modeloId,
+      toque,
     })
     .select("*")
     .single();
   if (error || !email) return erro(500, "Não foi possível salvar o e-mail.");
 
   if (modo === "rascunho") {
-    return ok({ rascunho: true, email_id: email.id, para: destino.para }, 201);
+    return ok(
+      { rascunho: true, email_id: email.id, para: destino.para, toque, modelo: modeloNome },
+      201,
+    );
   }
 
   const r = await despachar(email, agente.nome, (c as { ok: true; config: ConfigEmail }).config);
+  if (r.status < 400) r.corpo = { ...r.corpo, toque, modelo: modeloNome };
   // envio direto recusado pelo limite: não fica rascunho esquecido na fila
   if (r.status === 429) await sb.from("emails").delete().eq("id", email.id);
   return r;
@@ -326,18 +382,22 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
     ),
   ];
   const leadPorMessageId = new Map<string, string>();
+  // Message-ID nosso para o id do e-mail enviado: diz qual e-mail (e qual
+  // modelo) a resposta respondeu, para as estatísticas dos modelos
+  const emailPorMessageId = new Map<string, string>();
   for (const r of await emLotes(
     citados,
     async (lote) =>
       (
         await sb
           .from("emails")
-          .select("message_id, lead_id")
+          .select("id, message_id, lead_id")
           .eq("direcao", "enviado")
           .in("message_id", lote)
       ).data ?? [],
   )) {
     if (r.lead_id) leadPorMessageId.set(String(r.message_id), String(r.lead_id));
+    emailPorMessageId.set(String(r.message_id), String(r.id));
   }
 
   const leadsPorEmail = new Map<string, string[]>();
@@ -370,6 +430,26 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
       assunto: m.assunto,
     });
     const saida = !automatica && pediuParaSair(m.assunto, m.texto);
+
+    // e-mail respondido: o citado no cabeçalho; ligado só pelo remetente,
+    // vale o último e-mail enviado a esse lead
+    let respondeA =
+      [...idsDoCabecalho(m.inReplyTo), ...idsDoCabecalho(m.referencias).reverse()]
+        .map((id) => emailPorMessageId.get(semSinais(id)))
+        .find(Boolean) ?? null;
+    if (!respondeA) {
+      const { data: ultimo } = await sb
+        .from("emails")
+        .select("id")
+        .eq("lead_id", ligacao.leadId)
+        .eq("direcao", "enviado")
+        .eq("status", "enviado")
+        .order("enviado_em", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      respondeA = ultimo ? String(ultimo.id) : null;
+    }
+
     const { data: linha, error } = await sb
       .from("emails")
       .insert({
@@ -385,6 +465,7 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
         referencias: m.referencias,
         recebido_em: m.data,
         pediu_saida: saida,
+        responde_a: respondeA,
       })
       .select("id")
       .single();
