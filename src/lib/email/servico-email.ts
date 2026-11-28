@@ -216,6 +216,27 @@ export async function enviarEmail(
     });
   }
 
+  // Um e-mail por vez: com rascunho esperando aprovação (ou envio em
+  // andamento), um segundo agente ou uma segunda rodada não cria outro, senão
+  // "Aprovar todos" mandaria dois e-mails para a mesma rede.
+  const { data: pendente } = await sb
+    .from("emails")
+    .select("id, status")
+    .eq("lead_id", leadId)
+    .eq("direcao", "enviado")
+    .in("status", ["rascunho", "enviando"])
+    .limit(1)
+    .maybeSingle();
+  if (pendente) {
+    return erro(
+      409,
+      pendente.status === "rascunho"
+        ? "Este lead já tem um e-mail esperando aprovação. Aprove ou descarte antes de criar outro."
+        : "Já há um e-mail sendo enviado para este lead.",
+      { email_id: pendente.id },
+    );
+  }
+
   // Toque da cadência: o primeiro e-mail ao lead é o E-mail 1; os outros, o E-mail 2.
   const { count: jaEnviados } = await sb
     .from("emails")
