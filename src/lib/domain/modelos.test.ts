@@ -182,3 +182,14 @@ describe("dados que faltam", () => {
     expect(dadosQueFaltam(["{{link_whatsapp}}"], lead)).toEqual(["link_whatsapp"]);
   });
 });
+
+describe("segmento no meio da frase", () => {
+  it("entra com a inicial minúscula, menos sigla", () => {
+    expect(preencher("em {{segmento}}", { ...lead, segmento: "Sorveteria, açaí e massas" })).toBe(
+      "em sorveteria, açaí e massas",
+    );
+    expect(preencher("em {{segmento}}", { ...lead, segmento: "TI e software" })).toBe(
+      "em TI e software",
+    );
+  });
+});

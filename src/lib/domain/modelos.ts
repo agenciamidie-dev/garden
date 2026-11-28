@@ -79,6 +79,16 @@ export function variaveisDesconhecidas(texto: string): string[] {
   return [...desconhecidas];
 }
 
+/**
+ * O segmento entra no meio da frase ("expandindo em sorveteria"), mas o
+ * Frank grava com maiúscula ("Sorveteria"). Sigla fica como está ("TI").
+ */
+function minusculaNoInicio(t: string): string {
+  const primeira = t.split(/\s/)[0] ?? "";
+  if (primeira.length > 1 && primeira === primeira.toUpperCase()) return t;
+  return t.charAt(0).toLowerCase() + t.slice(1);
+}
+
 function valor(v: Variavel, l: DadosDoLead): string {
   switch (v) {
     case "decisor":
@@ -88,7 +98,7 @@ function valor(v: Variavel, l: DadosDoLead): string {
     case "rede":
       return l.rede.trim();
     case "segmento":
-      return l.segmento?.trim() ?? "";
+      return minusculaNoInicio(l.segmento?.trim() ?? "");
     case "cidade":
       return l.cidade?.trim() ?? "";
     case "uf":
