@@ -13,6 +13,7 @@ import {
 } from "@/lib/domain/dashboard";
 import { buscarTodas } from "@/lib/supabase/paginar";
 import { usuarioAtual } from "@/lib/supabase/server";
+import { DashboardAoVivo } from "./ao-vivo";
 import { PainelDashboard, type DadosDashboard } from "./painel";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -90,5 +91,10 @@ export default async function DashboardPage() {
     porEtapa,
   };
 
-  return <PainelDashboard d={d} />;
+  return (
+    <>
+      <DashboardAoVivo />
+      <PainelDashboard d={d} />
+    </>
+  );
 }

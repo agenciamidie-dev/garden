@@ -11,6 +11,9 @@
  * src/lib/domain/leads.ts). O cartão anda na hora e a gravação vai para o
  * servidor (`moverLead`); se o servidor recusar, o cartão volta e o motivo
  * aparece. O histórico é gravado pelo gatilho do banco.
+ *
+ * O que os agentes gravam aparece sozinho, sem recarregar
+ * (`useLeadsAoVivo`: tempo real do Supabase + busca de novidades).
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -36,6 +39,8 @@ import {
   type PedidoDeMudanca,
 } from "@/lib/domain/etapas";
 import { aplicarMudanca, tempoDesde, type Lead } from "@/lib/domain/leads";
+import { useRouter } from "next/navigation";
+import { useLeadsAoVivo } from "@/lib/leads/use-leads-ao-vivo";
 import { moverLead } from "./actions";
 import { DialogoDescarte } from "./dialogo-descarte";
 import { FichaLead } from "./ficha-lead";
@@ -61,6 +66,18 @@ export function Quadro({
   const acabouDeArrastar = useRef(false);
 
   useEffect(() => setLeads(leadsIniciais), [leadsIniciais]);
+
+  const router = useRouter();
+  useLeadsAoVivo({
+    aoMudar: (novos) =>
+      setLeads((cur) => {
+        const porId = new Map(cur.map((l) => [l.id, l]));
+        for (const n of novos) porId.set(n.id, n);
+        return [...porId.values()];
+      }),
+    aoApagar: (id) => setLeads((cur) => cur.filter((l) => l.id !== id)),
+    aoResincronizar: () => router.refresh(),
+  });
 
   useEffect(() => {
     // "há 5 min" se atualiza sozinho

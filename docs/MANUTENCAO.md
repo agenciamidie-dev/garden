@@ -62,6 +62,22 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 **Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
 
+## Tela sempre em dia (tempo real)
+
+Dois caminhos ao mesmo tempo, de propósito (mesma solução do MIDIE360):
+
+1. **Supabase Realtime** (`src/lib/supabase/use-realtime.ts`): o caminho rápido (cerca de 1,5 s).
+   Reconecta sozinho, reaplica o token e, a cada minuto, recarrega a página do servidor como
+   conferência.
+2. **Busca de novidades** (`src/lib/leads/use-leads-ao-vivo.ts`): pergunta ao banco o que mudou
+   desde o último `atualizado_em`, a cada 3 s com a aba à vista e 15 s escondida. É o caminho
+   garantido (testado com o tempo real bloqueado: cerca de 3 s).
+
+As duas usam o token lido do cookie (`src/lib/supabase/token.ts`), não o login do supabase-js no
+navegador, que às vezes trava depois de a aba ficar escondida. `/api/sessao` renova o token.
+O Dashboard usa só o tempo real e pede os números de novo ao servidor (`ao-vivo.tsx`).
+A tabela `leads` já está na publicação `supabase_realtime` (migração inicial).
+
 ## API e MCP dos agentes
 
 - Rotas em `src/app/api/leads/` (REST) e `src/app/api/mcp/route.ts` (MCP por HTTP, JSON-RPC feito à
