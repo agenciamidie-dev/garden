@@ -17,7 +17,7 @@ import {
   registrarAtividade,
   type Resposta,
 } from "@/lib/api/servico-leads";
-import type { CAMPOS_LEAD} from "@/lib/domain/entrada-lead";
+import type { CAMPOS_LEAD } from "@/lib/domain/entrada-lead";
 import { TIPOS_ATIVIDADE } from "@/lib/domain/entrada-lead";
 import { ETAPAS, MOTIVOS_DESCARTE } from "@/lib/domain/etapas";
 
