@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ETAPAS, NOMES_BLOCO, type Bloco } from "@/lib/domain/etapas";
+import { etapasDoQuadro, type Quadro } from "@/lib/domain/etapas";
 import { rate, type DailyCount, type MonthFunnel } from "@/lib/domain/dashboard";
 import { GraficoLeads } from "@/components/grafico-leads";
 
@@ -116,7 +116,7 @@ function ResultadoDoMes({ mes, f }: { mes: string; f: MonthFunnel }) {
   const marcos = [
     { nome: "Prospects", n: f.entraram, nota: "entraram na Lista" },
     { nome: "Abordados", n: f.abordados, nota: "receberam o primeiro toque" },
-    { nome: "Viraram lead", n: f.reuniao, nota: "demonstraram interesse" },
+    { nome: "Viraram lead", n: f.leads, nota: "responderam com interesse" },
     { nome: "Proposta", n: f.proposta, nota: "receberam proposta" },
     { nome: "Fechados", n: f.fechados, nota: "viraram cliente" },
   ];
@@ -132,7 +132,7 @@ function ResultadoDoMes({ mes, f }: { mes: string; f: MonthFunnel }) {
         <p className="text-muted text-sm">
           Leads que viraram cliente{" "}
           <span className="text-ink text-2xl font-semibold tabular-nums">
-            {rate(f.fechados, f.reuniao) ?? 0}%
+            {rate(f.fechados, f.leads) ?? 0}%
           </span>
         </p>
       </div>
@@ -178,39 +178,36 @@ function ResultadoDoMes({ mes, f }: { mes: string; f: MonthFunnel }) {
         <span className="text-muted">
           Descartados <span className="text-ink font-semibold tabular-nums">{f.descartados}</span>
         </span>
+        <span className="text-muted">
+          Perdidos <span className="text-ink font-semibold tabular-nums">{f.perdidos}</span>
+        </span>
       </div>
     </section>
   );
 }
 
-/** Quantos leads estão em cada etapa agora, agrupados como no kanban. */
+/** Quantas redes há em cada etapa agora, nos dois quadros. */
 function PipelineAgora({ porEtapa }: { porEtapa: Record<string, number> }) {
-  const blocos: { bloco: Bloco; etapas: (typeof ETAPAS)[number][] }[] = [];
-  for (const e of ETAPAS) {
-    const ultimo = blocos.at(-1);
-    if (ultimo?.bloco === e.bloco) ultimo.etapas.push(e);
-    else blocos.push({ bloco: e.bloco, etapas: [e] });
-  }
-
+  const quadros: { quadro: Quadro; nome: string; href: string }[] = [
+    { quadro: "outbound", nome: "Outbound (prospects)", href: "/outbound" },
+    { quadro: "comercial", nome: "Comercial (leads)", href: "/comercial" },
+  ];
   return (
     <section className="bg-surface border-line mt-4 rounded-3xl border p-6">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-ink text-[15px] font-semibold tracking-tight">Pipeline agora</h2>
-        <Link
-          href="/outbound"
-          className="text-muted hover:text-ink text-xs font-medium transition-colors"
-        >
-          Abrir Outbound
-        </Link>
-      </div>
-      <div className="mt-4 space-y-4">
-        {blocos.map(({ bloco, etapas }) => (
-          <div key={bloco}>
-            <p className="text-faint mb-2 text-[11px] font-semibold tracking-wider uppercase">
-              {NOMES_BLOCO[bloco]}
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {etapas.map((e) => (
+      <h2 className="text-ink text-[15px] font-semibold tracking-tight">Pipeline agora</h2>
+      <div className="mt-4 space-y-5">
+        {quadros.map((q) => (
+          <div key={q.quadro}>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="text-faint text-[11px] font-semibold tracking-wider uppercase">
+                {q.nome}
+              </p>
+              <Link href={q.href} className="text-muted hover:text-ink text-xs font-medium">
+                Abrir
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+              {etapasDoQuadro(q.quadro).map((e) => (
                 <div key={e.chave} className="bg-surface-2 rounded-2xl px-4 py-3">
                   <p className="text-muted flex items-center gap-1.5 text-xs">
                     <span className={cn("size-1.5 rounded-full", e.cor)} />

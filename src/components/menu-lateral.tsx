@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   LogOut,
+  Handshake,
   Mail,
   PanelLeftClose,
   PanelLeftOpen,
@@ -25,6 +26,7 @@ import { Logo, Marca } from "./logo";
 const ITENS: { href: string; nome: string; icone: LucideIcon }[] = [
   { href: "/dashboard", nome: "Dashboard", icone: LayoutDashboard },
   { href: "/outbound", nome: "Outbound", icone: Send },
+  { href: "/comercial", nome: "Comercial", icone: Handshake },
   { href: "/emails", nome: "E-mails", icone: Mail },
 ];
 

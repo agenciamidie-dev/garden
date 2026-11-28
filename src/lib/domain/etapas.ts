@@ -1,15 +1,16 @@
 /**
- * Etapas do pipeline de prospecção e as regras de mudança de etapa.
+ * Etapas dos dois quadros e as regras de mudança de etapa.
  *
- * O pipeline tem três blocos:
- * 1. Lista: onde o Frank (agente prospectador) deixa os 10 leads do dia.
- * 2. Cadência: os cinco toques de abordagem, na ordem combinada com o
- *    Nathan: e-mail, WhatsApp, ligação, e-mail, WhatsApp.
- * 3. Funil: do primeiro sim até o fechamento.
+ * Outbound (prospects, quem ainda não demonstrou interesse):
+ *   Lista (o Frank deixa as redes do dia), os cinco toques da cadência
+ *   (e-mail, WhatsApp, ligação, e-mail, WhatsApp) e Descartado.
+ * Comercial (leads de todos os funis, quem demonstrou interesse):
+ *   Novo lead, Reunião marcada, Diagnóstico feito, Proposta enviada,
+ *   Negociação, Fechado e Perdido.
  *
- * Quem responde em qualquer toque da cadência pula direto para
- * "Reunião marcada". Quem chega ao fim da cadência sem fechar vai para
- * "Descartado", sempre com motivo, para o painel saber por que perdemos.
+ * Quem responde positivamente em qualquer toque vai para Novo lead (decisão
+ * do Nathan; quem decide é o agente ou o Nathan). Descartado e Perdido
+ * sempre pedem motivo, para o painel saber por que perdemos.
  *
  * Aqui só a regra, sem banco e sem tela, para poder testar.
  */
@@ -21,20 +22,23 @@ export type Etapa =
   | "ligacao"
   | "email_2"
   | "whatsapp_2"
+  | "descartado"
+  | "novo_lead"
   | "reuniao_marcada"
   | "diagnostico_feito"
   | "proposta_enviada"
   | "negociacao"
   | "fechado"
-  | "descartado";
+  | "perdido";
 
+export type Quadro = "outbound" | "comercial";
 export type Bloco = "lista" | "cadencia" | "funil" | "fim";
-
 export type Canal = "email" | "whatsapp" | "ligacao";
 
 export interface EtapaInfo {
   chave: Etapa;
   nome: string;
+  quadro: Quadro;
   bloco: Bloco;
   /** canal do toque, só nas etapas da cadência */
   canal?: Canal;
@@ -43,30 +47,85 @@ export interface EtapaInfo {
 }
 
 export const ETAPAS: readonly EtapaInfo[] = [
-  { chave: "lista", nome: "Lista", bloco: "lista", cor: "bg-slate-400" },
-  { chave: "email_1", nome: "E-mail 1", bloco: "cadencia", canal: "email", cor: "bg-sky-500" },
+  { chave: "lista", nome: "Lista", quadro: "outbound", bloco: "lista", cor: "bg-slate-400" },
+  {
+    chave: "email_1",
+    nome: "E-mail 1",
+    quadro: "outbound",
+    bloco: "cadencia",
+    canal: "email",
+    cor: "bg-sky-500",
+  },
   {
     chave: "whatsapp_1",
     nome: "WhatsApp 1",
+    quadro: "outbound",
     bloco: "cadencia",
     canal: "whatsapp",
     cor: "bg-emerald-500",
   },
-  { chave: "ligacao", nome: "Ligação", bloco: "cadencia", canal: "ligacao", cor: "bg-amber-500" },
-  { chave: "email_2", nome: "E-mail 2", bloco: "cadencia", canal: "email", cor: "bg-sky-500" },
+  {
+    chave: "ligacao",
+    nome: "Ligação",
+    quadro: "outbound",
+    bloco: "cadencia",
+    canal: "ligacao",
+    cor: "bg-amber-500",
+  },
+  {
+    chave: "email_2",
+    nome: "E-mail 2",
+    quadro: "outbound",
+    bloco: "cadencia",
+    canal: "email",
+    cor: "bg-sky-500",
+  },
   {
     chave: "whatsapp_2",
     nome: "WhatsApp 2",
+    quadro: "outbound",
     bloco: "cadencia",
     canal: "whatsapp",
     cor: "bg-emerald-500",
   },
-  { chave: "reuniao_marcada", nome: "Reunião marcada", bloco: "funil", cor: "bg-violet-500" },
-  { chave: "diagnostico_feito", nome: "Diagnóstico feito", bloco: "funil", cor: "bg-violet-500" },
-  { chave: "proposta_enviada", nome: "Proposta enviada", bloco: "funil", cor: "bg-violet-500" },
-  { chave: "negociacao", nome: "Negociação", bloco: "funil", cor: "bg-violet-500" },
-  { chave: "fechado", nome: "Fechado", bloco: "fim", cor: "bg-green-600" },
-  { chave: "descartado", nome: "Descartado", bloco: "fim", cor: "bg-red-500" },
+  { chave: "descartado", nome: "Descartado", quadro: "outbound", bloco: "fim", cor: "bg-red-500" },
+  {
+    chave: "novo_lead",
+    nome: "Novo lead",
+    quadro: "comercial",
+    bloco: "funil",
+    cor: "bg-teal-500",
+  },
+  {
+    chave: "reuniao_marcada",
+    nome: "Reunião marcada",
+    quadro: "comercial",
+    bloco: "funil",
+    cor: "bg-violet-500",
+  },
+  {
+    chave: "diagnostico_feito",
+    nome: "Diagnóstico feito",
+    quadro: "comercial",
+    bloco: "funil",
+    cor: "bg-violet-500",
+  },
+  {
+    chave: "proposta_enviada",
+    nome: "Proposta enviada",
+    quadro: "comercial",
+    bloco: "funil",
+    cor: "bg-violet-500",
+  },
+  {
+    chave: "negociacao",
+    nome: "Negociação",
+    quadro: "comercial",
+    bloco: "funil",
+    cor: "bg-violet-500",
+  },
+  { chave: "fechado", nome: "Fechado", quadro: "comercial", bloco: "fim", cor: "bg-green-600" },
+  { chave: "perdido", nome: "Perdido", quadro: "comercial", bloco: "fim", cor: "bg-red-500" },
 ];
 
 export const NOMES_BLOCO: Record<Bloco, string> = {
@@ -88,6 +147,13 @@ export function ehEtapa(valor: string): valor is Etapa {
   return POR_CHAVE.has(valor as Etapa);
 }
 
+export function etapasDoQuadro(quadro: Quadro): EtapaInfo[] {
+  return ETAPAS.filter((e) => e.quadro === quadro);
+}
+
+/** Etapas de saída: sempre pedem motivo. */
+export const PEDEM_MOTIVO = new Set<Etapa>(["descartado", "perdido"]);
+
 /** Motivos de descarte. "Outro" pede texto livre. */
 export const MOTIVOS_DESCARTE = [
   "Sem resposta na cadência",
@@ -95,6 +161,8 @@ export const MOTIVOS_DESCARTE = [
   "Fora do perfil",
   "Sem verba para investir",
   "Já tem agência",
+  "Respondeu sem interesse",
+  "Escolheu outra agência",
   "Outro",
 ] as const;
 
@@ -131,7 +199,7 @@ const ABORDAGEM = new Set<Etapa>(ETAPAS.filter((e) => e.bloco === "cadencia").ma
  * A mudança pode acontecer? Regras:
  * - mover para a mesma etapa não é mudança;
  * - lead "não contatar" nunca volta para a Lista nem para a cadência (LGPD);
- * - Descartado exige motivo, e "Outro" exige texto.
+ * - Descartado e Perdido exigem motivo, e "Outro" exige texto.
  */
 export function validarMudanca(lead: LeadParaMover, pedido: PedidoDeMudanca): ResultadoMudanca {
   if (lead.etapa === pedido.para) return { ok: false, erro: "O lead já está nessa etapa." };
@@ -143,10 +211,10 @@ export function validarMudanca(lead: LeadParaMover, pedido: PedidoDeMudanca): Re
     };
   }
 
-  if (pedido.para === "descartado") {
-    if (!pedido.motivoDescarte) return { ok: false, erro: "Escolha o motivo do descarte." };
+  if (PEDEM_MOTIVO.has(pedido.para)) {
+    if (!pedido.motivoDescarte) return { ok: false, erro: "Escolha o motivo." };
     if (pedido.motivoDescarte === "Outro" && !pedido.motivoTexto?.trim()) {
-      return { ok: false, erro: "Escreva o motivo do descarte." };
+      return { ok: false, erro: "Escreva o motivo." };
     }
   }
 
@@ -158,5 +226,6 @@ export function proximoToque(etapa: Etapa): Etapa | null {
   if (etapa !== "lista" && !ABORDAGEM.has(etapa)) return null;
   const i = ETAPAS.findIndex((e) => e.chave === etapa);
   const prox = ETAPAS[i + 1];
+  // depois do último toque vem Descartado (sem resposta na cadência)
   return prox && prox.bloco === "cadencia" ? prox.chave : "descartado";
 }

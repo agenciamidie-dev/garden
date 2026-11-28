@@ -30,7 +30,7 @@ describe("linhaParaLead", () => {
     expect(l.unidades).toBe(12);
   });
   it("recusa etapa que a tela não conhece", () => {
-    expect(() => linhaParaLead({ ...linha, etapa: "perdido" })).toThrow();
+    expect(() => linhaParaLead({ ...linha, etapa: "em_conversa" })).toThrow();
   });
 });
 

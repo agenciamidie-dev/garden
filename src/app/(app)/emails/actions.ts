@@ -13,6 +13,7 @@ import {
   lerRespostas,
 } from "@/lib/email/servico-email";
 import { usuarioAtual } from "@/lib/supabase/server";
+import { moverLead } from "../outbound/actions";
 
 export type ResultadoAcao = { ok: boolean; mensagem: string };
 
@@ -60,4 +61,30 @@ export async function emailsDoLeadAcao(leadId: string) {
   const u = await usuarioAtual();
   if (!u) return [];
   return emailsDoLead(leadId);
+}
+
+/**
+ * Resposta positiva: o lead sai do Outbound e entra no Comercial, em Novo
+ * lead. Resposta negativa: vai para Descartado com "Respondeu sem interesse".
+ */
+export async function classificarResposta(
+  leadId: string,
+  interessado: boolean,
+): Promise<ResultadoAcao> {
+  const u = await usuarioAtual();
+  if (!u) return SEM_LOGIN;
+  const r = await moverLead(
+    leadId,
+    interessado
+      ? { para: "novo_lead" }
+      : { para: "descartado", motivoDescarte: "Respondeu sem interesse" },
+  );
+  revalidatePath("/emails");
+  if (!r.ok) return { ok: false, mensagem: r.erro };
+  return {
+    ok: true,
+    mensagem: interessado
+      ? `${r.lead.rede} agora é lead: foi para o Comercial, em Novo lead.`
+      : `${r.lead.rede} foi para Descartado (respondeu sem interesse).`,
+  };
 }

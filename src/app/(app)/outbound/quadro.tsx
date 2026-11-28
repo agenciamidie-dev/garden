@@ -1,9 +1,10 @@
 "use client";
 
 /**
- * Kanban do pipeline de prospecção: Lista, os cinco toques da cadência,
- * o funil e o resultado. Arrastar muda a etapa; soltar em Descartado pede o
- * motivo. No celular, segurar o cartão por um instante começa o arrasto
+ * Kanban usado pelos dois quadros: Outbound (prospects: Lista, cadência e
+ * Descartado, de um funil) e Comercial (leads de todos os funis: Novo lead
+ * até Fechado e Perdido). Arrastar muda a etapa; soltar em Descartado ou
+ * Perdido pede o motivo. No celular, segurar o cartão por um instante começa o arrasto
  * (sem isso, rolar a tela arrastaria cartões sem querer), e a ficha tem um
  * seletor "Mover para" para quem preferir não arrastar.
  *
@@ -32,11 +33,15 @@ import { CSS } from "@dnd-kit/utilities";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  ETAPAS,
+  etapasDoQuadro,
+  infoEtapa,
   NOMES_BLOCO,
+  PEDEM_MOTIVO,
   type Bloco,
+  type EtapaInfo,
   type Etapa,
   type PedidoDeMudanca,
+  type Quadro as TipoQuadro,
 } from "@/lib/domain/etapas";
 import { aplicarMudanca, resumoLocal, tempoDesde, type Lead } from "@/lib/domain/leads";
 import { useRouter } from "next/navigation";
@@ -45,20 +50,41 @@ import { moverLead } from "./actions";
 import { DialogoDescarte } from "./dialogo-descarte";
 import { FichaLead } from "./ficha-lead";
 
+const TEXTOS: Record<TipoQuadro, { titulo: string; vazio: string }> = {
+  outbound: {
+    titulo: "Outbound",
+    vazio: "Nenhuma rede ainda. As redes que o Frank encontrar aparecem aqui.",
+  },
+  comercial: {
+    titulo: "Comercial",
+    vazio: "Nenhum lead ainda. Quem responder com interesse aparece aqui, em Novo lead.",
+  },
+};
+
+/** Funil "todos": o Comercial recebe os leads de todos os funis. */
+const TODOS = "todos";
+
 export function Quadro({
+  quadro,
   leadsIniciais,
   funis,
   usuario,
 }: {
+  quadro: TipoQuadro;
   leadsIniciais: Lead[];
   funis: { chave: string; nome: string }[];
   usuario: string;
 }) {
   const [leads, setLeads] = useState<Lead[]>(leadsIniciais);
-  const [funil, setFunil] = useState(funis[0]?.chave ?? "prospeccao");
+  const [funil, setFunil] = useState(
+    quadro === "comercial" ? TODOS : (funis[0]?.chave ?? "prospeccao"),
+  );
+  const nomeDoFunil = useMemo(() => new Map(funis.map((f) => [f.chave, f.nome])), [funis]);
+  const etapasVisiveis = useMemo(() => etapasDoQuadro(quadro), [quadro]);
   const [busca, setBusca] = useState("");
   const [arrastando, setArrastando] = useState<string | null>(null);
-  const [descartando, setDescartando] = useState<Lead | null>(null);
+  // lead que vai para Descartado ou Perdido, esperando o motivo
+  const [saindo, setSaindo] = useState<{ lead: Lead; para: Etapa } | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [, setTick] = useState(0);
@@ -100,29 +126,30 @@ export function Quadro({
     const termo = normalizar(busca);
     return leads.filter(
       (l) =>
-        l.funil === funil &&
+        infoEtapa(l.etapa).quadro === quadro &&
+        (funil === TODOS || l.funil === funil) &&
         (!termo ||
           normalizar(`${l.rede} ${l.decisor ?? ""} ${l.segmento} ${l.cidade}`).includes(termo)),
     );
-  }, [leads, funil, busca]);
+  }, [leads, funil, busca, quadro]);
 
   const porEtapa = useMemo(() => {
-    const m = new Map<Etapa, Lead[]>(ETAPAS.map((e) => [e.chave, []]));
+    const m = new Map<Etapa, Lead[]>(etapasVisiveis.map((e) => [e.chave, []]));
     for (const l of visiveis) m.get(l.etapa)?.push(l);
     // mais antigo na etapa primeiro: é quem está esperando o próximo passo
     for (const lista of m.values()) lista.sort((a, b) => a.etapaDesde.localeCompare(b.etapaDesde));
     return m;
-  }, [visiveis]);
+  }, [visiveis, etapasVisiveis]);
 
   const blocos = useMemo(() => {
-    const grupos: { bloco: Bloco; etapas: (typeof ETAPAS)[number][] }[] = [];
-    for (const e of ETAPAS) {
+    const grupos: { bloco: Bloco; etapas: EtapaInfo[] }[] = [];
+    for (const e of etapasVisiveis) {
       const ultimo = grupos.at(-1);
       if (ultimo?.bloco === e.bloco) ultimo.etapas.push(e);
       else grupos.push({ bloco: e.bloco, etapas: [e] });
     }
     return grupos;
-  }, []);
+  }, [etapasVisiveis]);
 
   function trocar(novo: Lead) {
     setLeads((cur) => cur.map((l) => (l.id === novo.id ? novo : l)));
@@ -153,8 +180,8 @@ export function Quadro({
     const lead = leads.find((l) => l.id === String(e.active.id));
     const para = String(e.over.id) as Etapa;
     if (!lead || lead.etapa === para) return;
-    if (para === "descartado") {
-      setDescartando(lead);
+    if (PEDEM_MOTIVO.has(para)) {
+      setSaindo({ lead, para });
       return;
     }
     mover(lead, { para });
@@ -171,12 +198,12 @@ export function Quadro({
     <div className="flex h-full flex-col">
       <header className="border-line bg-surface flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-6">
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold tracking-tight">Outbound</h1>
+          <h1 className="text-xl font-semibold tracking-tight">{TEXTOS[quadro].titulo}</h1>
           <p className="text-muted text-sm">
             {busca.trim()
               ? `${visiveis.length} rede(s) encontradas`
               : visiveis.length === 0
-                ? "Nenhuma rede ainda. As redes que o Frank encontrar aparecem aqui."
+                ? TEXTOS[quadro].vazio
                 : `${visiveis.length} rede(s). Arraste os cartões entre as etapas.`}
           </p>
         </div>
@@ -187,6 +214,7 @@ export function Quadro({
           aria-label="Funil"
           className="border-line bg-surface h-9 rounded-lg border px-3 text-sm"
         >
+          {quadro === "comercial" ? <option value={TODOS}>Todos os funis</option> : null}
           {funis.map((f) => (
             <option key={f.chave} value={f.chave}>
               {f.nome}
@@ -259,6 +287,7 @@ export function Quadro({
                       <CartaoArrastavel
                         key={l.id}
                         lead={l}
+                        funil={quadro === "comercial" ? nomeDoFunil.get(l.funil) : undefined}
                         apagado={arrastando === l.id}
                         aoAbrir={abrir}
                       />
@@ -275,13 +304,14 @@ export function Quadro({
         </DragOverlay>
       </DndContext>
 
-      {descartando ? (
+      {saindo ? (
         <DialogoDescarte
-          rede={descartando.rede}
-          aoCancelar={() => setDescartando(null)}
+          rede={saindo.lead.rede}
+          para={saindo.para}
+          aoCancelar={() => setSaindo(null)}
           aoConfirmar={(motivoDescarte, motivoTexto) => {
-            if (mover(descartando, { para: "descartado", motivoDescarte, motivoTexto })) {
-              setDescartando(null);
+            if (mover(saindo.lead, { para: saindo.para, motivoDescarte, motivoTexto })) {
+              setSaindo(null);
             }
           }}
         />
@@ -292,7 +322,7 @@ export function Quadro({
           lead={leadAberto}
           aoFechar={() => setAberto(null)}
           aoMover={(para) => {
-            if (para === "descartado") setDescartando(leadAberto);
+            if (PEDEM_MOTIVO.has(para)) setSaindo({ lead: leadAberto, para });
             else mover(leadAberto, { para });
           }}
         />
@@ -344,10 +374,13 @@ function Coluna({
 
 function CartaoArrastavel({
   lead,
+  funil,
   apagado,
   aoAbrir,
 }: {
   lead: Lead;
+  /** nome do funil de origem (só no Comercial, que junta todos) */
+  funil?: string;
   apagado: boolean;
   aoAbrir: (id: string) => void;
 }) {
@@ -367,7 +400,7 @@ function CartaoArrastavel({
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cn("cursor-pointer outline-none select-none", apagado && "opacity-40")}
     >
-      <Cartao lead={lead} />
+      <Cartao lead={lead} funil={funil} />
     </div>
   );
 }
@@ -378,7 +411,15 @@ function corNota(nota: number) {
   return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
 }
 
-function Cartao({ lead, flutuando = false }: { lead: Lead; flutuando?: boolean }) {
+function Cartao({
+  lead,
+  funil,
+  flutuando = false,
+}: {
+  lead: Lead;
+  funil?: string;
+  flutuando?: boolean;
+}) {
   return (
     <div
       className={cn(
@@ -411,10 +452,12 @@ function Cartao({ lead, flutuando = false }: { lead: Lead; flutuando?: boolean }
           {lead.cargo ? <span className="text-muted">, {lead.cargo}</span> : null}
         </p>
       ) : null}
-      {lead.etapa === "descartado" && lead.motivoDescarte ? (
+      {PEDEM_MOTIVO.has(lead.etapa) && lead.motivoDescarte ? (
         <p className="text-danger mt-1 text-xs">{lead.motivoDescarte}</p>
       ) : null}
-      <p className="text-faint mt-2 text-xs">Nesta etapa {tempoDesde(lead.etapaDesde)}</p>
+      <p className="text-faint mt-2 text-xs">
+        {funil ? `${funil} · ` : ""}Nesta etapa {tempoDesde(lead.etapaDesde)}
+      </p>
     </div>
   );
 }

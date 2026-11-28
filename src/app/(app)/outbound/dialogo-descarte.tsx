@@ -1,23 +1,32 @@
 "use client";
 
 /**
- * Janela que pede o motivo ao descartar um lead. O motivo vai para o
- * cartão, para o histórico e, depois, para o painel de perdas.
+ * Janela que pede o motivo ao tirar um lead do caminho: Descartado (prospect
+ * do Outbound) ou Perdido (lead do Comercial). O motivo vai para o cartão,
+ * para o histórico e, depois, para o painel de perdas.
  */
 import { useState } from "react";
-import { MOTIVOS_DESCARTE, MOTIVO_NAO_CONTATAR, type MotivoDescarte } from "@/lib/domain/etapas";
+import {
+  MOTIVOS_DESCARTE,
+  MOTIVO_NAO_CONTATAR,
+  type Etapa,
+  type MotivoDescarte,
+} from "@/lib/domain/etapas";
 
 export function DialogoDescarte({
   rede,
+  para,
   aoCancelar,
   aoConfirmar,
 }: {
   rede: string;
+  para: Etapa;
   aoCancelar: () => void;
   aoConfirmar: (motivo: MotivoDescarte, texto?: string) => void;
 }) {
   const [motivo, setMotivo] = useState<MotivoDescarte | null>(null);
   const [texto, setTexto] = useState("");
+  const perdido = para === "perdido";
 
   return (
     <div
@@ -32,9 +41,11 @@ export function DialogoDescarte({
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="titulo-descarte" className="text-lg font-semibold">
-          Descartar {rede}
+          {perdido ? `Marcar ${rede} como perdido` : `Descartar ${rede}`}
         </h2>
-        <p className="text-muted mt-1 text-sm">Por que este lead saiu do pipeline?</p>
+        <p className="text-muted mt-1 text-sm">
+          {perdido ? "Por que não fechou?" : "Por que esta rede saiu da prospecção?"}
+        </p>
 
         <div className="mt-4 space-y-2">
           {MOTIVOS_DESCARTE.map((m) => (
@@ -83,7 +94,7 @@ export function DialogoDescarte({
             onClick={() => motivo && aoConfirmar(motivo, texto)}
             className="bg-primary text-primary-ink hover:bg-primary-hover h-9 rounded-lg px-4 text-sm font-medium disabled:opacity-50"
           >
-            Descartar
+            {perdido ? "Marcar como perdido" : "Descartar"}
           </button>
         </div>
       </div>

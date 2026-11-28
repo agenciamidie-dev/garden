@@ -21,7 +21,7 @@ export default async function EmailsPage({
   const { aba } = await searchParams;
 
   const campos =
-    "id, lead_id, direcao, status, assunto, corpo, de, para, criado_por, erro, criado_em, recebido_em, pediu_saida, leads(rede)";
+    "id, lead_id, direcao, status, assunto, corpo, de, para, criado_por, erro, criado_em, recebido_em, pediu_saida, leads(rede, etapa)";
   const sb = u.supabase;
   const [rascunhos, respostas, vagas] = await Promise.all([
     sb.from("emails").select(campos).eq("status", "rascunho").order("criado_em").limit(200),
@@ -39,6 +39,7 @@ export default async function EmailsPage({
       id: String(e.id),
       leadId: e.lead_id ? String(e.lead_id) : null,
       rede: (e.leads as { rede?: string } | null)?.rede ?? null,
+      etapaLead: (e.leads as { etapa?: string } | null)?.etapa ?? null,
       assunto: String(e.assunto ?? ""),
       corpo: String(e.corpo ?? ""),
       de: e.de ? String(e.de) : null,

@@ -2,12 +2,15 @@
 
 /**
  * Seção "E-mails" da ficha do lead: a conversa por e-mail (enviados e
- * respostas) e os rascunhos com Aprovar e Descartar.
+ * respostas) e os rascunhos com Aprovar e Descartar. Enquanto o lead está no
+ * Outbound, cada resposta tem "É lead" e "Sem interesse".
  */
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { cn } from "@/lib/utils";
+import { infoEtapa, type Etapa } from "@/lib/domain/etapas";
 import {
   aprovarAcao,
+  classificarResposta,
   descartarAcao,
   emailsDoLeadAcao,
   type ResultadoAcao,
@@ -31,7 +34,16 @@ const ROTULO: Record<string, string> = {
   recebido: "Resposta",
 };
 
-export function EmailsDoLead({ leadId, versao }: { leadId: string; versao: string }) {
+export function EmailsDoLead({
+  leadId,
+  etapa,
+  versao,
+}: {
+  leadId: string;
+  etapa: Etapa;
+  versao: string;
+}) {
+  const podeClassificar = infoEtapa(etapa).quadro === "outbound" && etapa !== "descartado";
   const [emails, setEmails] = useState<Email[] | null>(null);
   const [aviso, setAviso] = useState<ResultadoAcao | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -82,6 +94,26 @@ export function EmailsDoLead({ leadId, versao }: { leadId: string; versao: strin
                 {String(e.corpo)}
               </pre>
               {e.pediu_saida ? <p className="text-danger mt-1 text-xs">Pediu para sair.</p> : null}
+              {e.direcao === "recebido" && podeClassificar && !e.pediu_saida ? (
+                <div className="mt-2 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => rodar(() => classificarResposta(leadId, false))}
+                    className="text-muted hover:text-ink h-8 rounded-lg px-3 text-xs disabled:opacity-50"
+                  >
+                    Sem interesse
+                  </button>
+                  <button
+                    type="button"
+                    disabled={ocupado}
+                    onClick={() => rodar(() => classificarResposta(leadId, true))}
+                    className="bg-primary text-primary-ink hover:bg-primary-hover h-8 rounded-lg px-3 text-xs font-medium disabled:opacity-50"
+                  >
+                    É lead (interessado)
+                  </button>
+                </div>
+              ) : null}
               {e.erro && e.status !== "enviado" ? (
                 <p className="text-danger mt-1 text-xs">{String(e.erro)}</p>
               ) : null}

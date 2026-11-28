@@ -133,7 +133,7 @@ export function FichaLead({
               valor={`${lead.criadoPor} em ${data.format(new Date(lead.criadoEm))}`}
             />
             <Campo nome="Próximo passo" valor={lead.proximoPasso} />
-            {lead.etapa === "descartado" ? (
+            {lead.etapa === "descartado" || lead.etapa === "perdido" ? (
               <>
                 <Campo nome="Motivo do descarte" valor={lead.motivoDescarte} />
                 <Campo
@@ -144,7 +144,7 @@ export function FichaLead({
             ) : null}
           </dl>
 
-          <EmailsDoLead leadId={lead.id} versao={lead.etapaDesde} />
+          <EmailsDoLead leadId={lead.id} etapa={lead.etapa} versao={lead.etapaDesde} />
 
           <section>
             <h3 className="mb-2 text-sm font-semibold">Histórico de etapas</h3>

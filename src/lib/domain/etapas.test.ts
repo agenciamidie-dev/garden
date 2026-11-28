@@ -2,7 +2,14 @@
  * Testes das regras de mudança de etapa do pipeline.
  */
 import { describe, expect, it } from "vitest";
-import { diasParaVoltar, ehEtapa, ETAPAS, proximoToque, validarMudanca } from "./etapas";
+import {
+  diasParaVoltar,
+  ehEtapa,
+  ETAPAS,
+  etapasDoQuadro,
+  proximoToque,
+  validarMudanca,
+} from "./etapas";
 
 describe("ETAPAS", () => {
   it("segue a ordem da cadência combinada", () => {
@@ -17,7 +24,7 @@ describe("ETAPAS", () => {
 
   it("reconhece só etapas existentes", () => {
     expect(ehEtapa("ligacao")).toBe(true);
-    expect(ehEtapa("perdido")).toBe(false);
+    expect(ehEtapa("em_conversa")).toBe(false);
   });
 });
 
@@ -82,5 +89,46 @@ describe("diasParaVoltar", () => {
 
   it("nunca devolve quem pediu para sair", () => {
     expect(diasParaVoltar("Pediu para não ser contatado")).toBeNull();
+  });
+});
+
+describe("quadros", () => {
+  it("Outbound tem os prospects e o Comercial tem os leads", () => {
+    expect(etapasDoQuadro("outbound").map((e) => e.chave)).toEqual([
+      "lista",
+      "email_1",
+      "whatsapp_1",
+      "ligacao",
+      "email_2",
+      "whatsapp_2",
+      "descartado",
+    ]);
+    expect(etapasDoQuadro("comercial").map((e) => e.chave)).toEqual([
+      "novo_lead",
+      "reuniao_marcada",
+      "diagnostico_feito",
+      "proposta_enviada",
+      "negociacao",
+      "fechado",
+      "perdido",
+    ]);
+  });
+
+  it("resposta positiva leva da cadência para Novo lead", () => {
+    expect(validarMudanca({ etapa: "email_1", naoContatar: false }, { para: "novo_lead" })).toEqual(
+      {
+        ok: true,
+      },
+    );
+  });
+
+  it("Perdido também exige motivo", () => {
+    const lead = { etapa: "negociacao" as const, naoContatar: false };
+    expect(validarMudanca(lead, { para: "perdido" }).ok).toBe(false);
+    expect(
+      validarMudanca(lead, { para: "perdido", motivoDescarte: "Escolheu outra agência" }),
+    ).toEqual({
+      ok: true,
+    });
   });
 });

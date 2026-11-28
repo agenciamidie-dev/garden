@@ -2,7 +2,7 @@
  * Contas do Dashboard, separadas da tela para dar para testar. Base copiada
  * do Painel do MIDIE360 e adaptada ao funil de prospecção do Garden.
  */
-import { ETAPAS, type Etapa } from "./etapas";
+import type { Etapa } from "./etapas";
 
 const TZ = "America/Sao_Paulo";
 
@@ -63,54 +63,62 @@ export function monthStartIso(now: Date = new Date(), timeZone: string = TZ): st
   return `${dayKey(now, timeZone).slice(0, 7)}-01T00:00:00-03:00`;
 }
 
-const ORDEM = new Map(ETAPAS.map((e, i) => [e.chave, i]));
-const pos = (e: Etapa) => ORDEM.get(e) ?? -1;
+const ABORDAGEM = new Set<Etapa>(["email_1", "whatsapp_1", "ligacao", "email_2", "whatsapp_2"]);
+const COM_PROPOSTA = new Set<Etapa>(["proposta_enviada", "negociacao", "fechado"]);
 
 export type MonthFunnel = {
   entraram: number;
   abordados: number;
-  reuniao: number;
+  /** viraram lead: entraram no Comercial (Novo lead ou além) */
+  leads: number;
   proposta: number;
   fechados: number;
   descartados: number;
+  perdidos: number;
 };
 
 /**
- * Resultado do mês: quantos leads entraram e quantas redes chegaram em cada
- * marco *dentro do mês* (pelo histórico de etapas). Conta rede, não
+ * Resultado do mês: quantos prospects entraram e quantas redes chegaram em
+ * cada marco *dentro do mês* (pelo histórico de etapas). Conta rede, não
  * movimento: quem foi e voltou conta uma vez. Quem pulou etapa conta nas
- * anteriores também (quem fechou também teve reunião), para o funil nunca
- * ter uma barra maior que a anterior por causa de atalho. Descartado não é
- * etapa do caminho: fica de fora dessa regra.
+ * anteriores também (quem fechou também virou lead e foi abordado), para o
+ * funil nunca ter uma barra maior que a anterior por causa de atalho.
+ * Descartado e Perdido são saídas, contadas à parte.
  */
 export function monthFunnel(
   entraram: number,
   movimentos: { lead_id: string; para: string }[],
 ): MonthFunnel {
   const abordados = new Set<string>();
-  const reuniao = new Set<string>();
+  const leads = new Set<string>();
   const proposta = new Set<string>();
   const fechados = new Set<string>();
   const descartados = new Set<string>();
+  const perdidos = new Set<string>();
   for (const m of movimentos) {
     const para = m.para as Etapa;
     if (para === "descartado") {
       descartados.add(m.lead_id);
       continue;
     }
-    const p = pos(para);
-    if (p >= pos("email_1")) abordados.add(m.lead_id);
-    if (p >= pos("reuniao_marcada")) reuniao.add(m.lead_id);
-    if (p >= pos("proposta_enviada")) proposta.add(m.lead_id);
+    if (para === "perdido") {
+      perdidos.add(m.lead_id);
+      continue;
+    }
+    const lead = ETAPAS_DE_LEAD.has(para);
+    if (ABORDAGEM.has(para) || lead) abordados.add(m.lead_id);
+    if (lead) leads.add(m.lead_id);
+    if (COM_PROPOSTA.has(para)) proposta.add(m.lead_id);
     if (para === "fechado") fechados.add(m.lead_id);
   }
   return {
     entraram,
     abordados: abordados.size,
-    reuniao: reuniao.size,
+    leads: leads.size,
     proposta: proposta.size,
     fechados: fechados.size,
     descartados: descartados.size,
+    perdidos: perdidos.size,
   };
 }
 
@@ -121,11 +129,13 @@ export function rate(parte: number, todo: number): number | null {
 }
 
 /**
- * Etapas em que a rede já é lead: demonstrou interesse (respondeu e marcou
- * reunião). Quem está na Lista ou na cadência ainda é prospect: foi achado
- * pelo Frank ou recebeu mensagem, mas não mostrou interesse.
+ * Etapas em que a rede já é lead: demonstrou interesse (está no quadro
+ * Comercial). Quem está na Lista ou na cadência ainda é prospect: foi achado
+ * pelo Frank ou recebeu mensagem, mas não mostrou interesse. Perdido fica de
+ * fora: quem perdemos já contou quando entrou no Comercial.
  */
 export const ETAPAS_DE_LEAD = new Set<Etapa>([
+  "novo_lead",
   "reuniao_marcada",
   "diagnostico_feito",
   "proposta_enviada",

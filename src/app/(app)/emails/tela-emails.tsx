@@ -9,12 +9,21 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Check, Inbox, RefreshCw, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { aprovarAcao, descartarAcao, lerRespostasAcao, type ResultadoAcao } from "./actions";
+import {
+  aprovarAcao,
+  classificarResposta,
+  descartarAcao,
+  lerRespostasAcao,
+  type ResultadoAcao,
+} from "./actions";
+import { ehEtapa, infoEtapa } from "@/lib/domain/etapas";
 
 export type EmailNaTela = {
   id: string;
   leadId: string | null;
   rede: string | null;
+  /** etapa atual do lead (para saber se ainda dá para classificar a resposta) */
+  etapaLead: string | null;
   assunto: string;
   corpo: string;
   de: string | null;
@@ -185,6 +194,14 @@ export function TelaEmails({
                   Pediu para sair: lead marcado como não contatar
                 </p>
               ) : null}
+              <Classificar
+                leadId={e.leadId}
+                etapa={e.etapaLead}
+                ocupado={ocupado}
+                aoClicar={(interessado) =>
+                  e.leadId && rodar(() => classificarResposta(e.leadId!, interessado))
+                }
+              />
               <pre className="bg-surface-2 mt-3 max-h-72 overflow-y-auto rounded-lg p-3 font-sans text-sm whitespace-pre-wrap">
                 {e.corpo}
               </pre>
@@ -201,6 +218,48 @@ function Vazio({ texto }: { texto: string }) {
     <div className="text-muted flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[var(--line)] py-16 text-sm">
       <Inbox className="size-6" />
       {texto}
+    </div>
+  );
+}
+
+/**
+ * "É lead" / "Sem interesse" para uma resposta. Só aparece enquanto o lead
+ * está no Outbound (Lista ou cadência); depois mostra onde ele está.
+ */
+function Classificar({
+  leadId,
+  etapa,
+  ocupado,
+  aoClicar,
+}: {
+  leadId: string | null;
+  etapa: string | null;
+  ocupado: boolean;
+  aoClicar: (interessado: boolean) => void;
+}) {
+  if (!leadId || !etapa || !ehEtapa(etapa)) return null;
+  const info = infoEtapa(etapa);
+  if (info.quadro === "comercial" || etapa === "descartado") {
+    return <p className="text-muted mt-2 text-xs">Agora em: {info.nome}</p>;
+  }
+  return (
+    <div className="mt-3 flex flex-wrap gap-2">
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={() => aoClicar(true)}
+        className="bg-primary text-primary-ink hover:bg-primary-hover h-9 rounded-lg px-3 text-sm font-medium disabled:opacity-50"
+      >
+        É lead (interessado)
+      </button>
+      <button
+        type="button"
+        disabled={ocupado}
+        onClick={() => aoClicar(false)}
+        className="border-line text-muted hover:text-ink h-9 rounded-lg border px-3 text-sm disabled:opacity-50"
+      >
+        Sem interesse
+      </button>
     </div>
   );
 }

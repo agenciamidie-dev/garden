@@ -63,19 +63,23 @@ describe("resultado do mês", () => {
     const f = monthFunnel(10, [
       { lead_id: "a", para: "email_1" },
       { lead_id: "a", para: "whatsapp_1" },
+      { lead_id: "a", para: "novo_lead" },
       { lead_id: "a", para: "reuniao_marcada" },
       { lead_id: "b", para: "fechado" },
       { lead_id: "c", para: "email_1" },
       { lead_id: "c", para: "descartado" },
       { lead_id: "d", para: "lista" },
+      { lead_id: "e", para: "novo_lead" },
+      { lead_id: "e", para: "perdido" },
     ]);
     expect(f).toEqual({
       entraram: 10,
-      abordados: 3,
-      reuniao: 2,
+      abordados: 4,
+      leads: 3,
       proposta: 1,
       fechados: 1,
       descartados: 1,
+      perdidos: 1,
     });
   });
 
@@ -89,7 +93,7 @@ describe("viraram lead", () => {
   it("conta a primeira vez que a rede mostrou interesse, uma vez só", () => {
     const datas = viraramLead([
       { lead_id: "a", para: "email_1", em: "2026-11-01T10:00:00Z" },
-      { lead_id: "a", para: "reuniao_marcada", em: "2026-11-05T10:00:00Z" },
+      { lead_id: "a", para: "novo_lead", em: "2026-11-05T10:00:00Z" },
       { lead_id: "a", para: "proposta_enviada", em: "2026-11-09T10:00:00Z" },
       { lead_id: "b", para: "fechado", em: "2026-11-07T10:00:00Z" },
       { lead_id: "b", para: "reuniao_marcada", em: "2026-11-06T10:00:00Z" },

@@ -28,8 +28,9 @@ Campos do lead (snake_case): `rede` (obrigatório ao criar), `segmento`, `cidade
 `email_expansao`, `decisor`, `cargo`, `nota` (0 a 100), `motivo_nota`, `fonte`, `funil`,
 `proximo_passo`, `proximo_passo_em`.
 
-Etapas: `lista`, `email_1`, `whatsapp_1`, `ligacao`, `email_2`, `whatsapp_2`, `reuniao_marcada`,
-`diagnostico_feito`, `proposta_enviada`, `negociacao`, `fechado`, `descartado`.
+Etapas do Outbound: `lista`, `email_1`, `whatsapp_1`, `ligacao`, `email_2`, `whatsapp_2`,
+`descartado`. Etapas do Comercial: `novo_lead`, `reuniao_marcada`, `diagnostico_feito`,
+`proposta_enviada`, `negociacao`, `fechado`, `perdido`. Resposta positiva: `marcar_como_lead`.
 
 ### API REST
 
@@ -63,7 +64,7 @@ Respostas de erro vêm em `{"erro": "...", "erros": [...]}` com status 400, 401,
 ### MCP
 
 Ferramentas: `criar_lead`, `buscar_leads`, `lead_existe`, `atualizar_lead`, `mover_etapa`,
-`registrar_atividade`.
+`registrar_atividade`, `marcar_como_lead` e as de e-mail (abaixo).
 
 Claude Code:
 

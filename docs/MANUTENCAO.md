@@ -117,13 +117,13 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
 
 ## Menu e telas
 
-- Menu lateral (igual ao MIDIE360): Dashboard (`/dashboard`) e Outbound (`/outbound`). Para pôr um
+- Menu lateral (igual ao MIDIE360): Dashboard, Outbound, Comercial e E-mails. Para pôr um
   item novo, mexa em `ITENS` (`src/components/menu-lateral.tsx`). Toda tela dentro de `src/app/(app)/`
   já exige login pelo layout.
 - `/` leva ao Dashboard; `/pipeline` (endereço antigo) leva ao Outbound.
 - Tema claro/escuro: botão no menu, salvo no navegador (`garden:tema`); sem escolha, segue o aparelho.
-- **Prospect x lead (decisão do Nathan):** quem está na Lista ou na cadência é prospect (não
-  demonstrou interesse). Só vira **lead** quem chega a Reunião marcada ou além (`ETAPAS_DE_LEAD`,
+- **Prospect x lead (decisão do Nathan):** quem está no Outbound é prospect (não demonstrou
+  interesse). Vira **lead** quem entra no Comercial, a partir de Novo lead (`ETAPAS_DE_LEAD`,
   `viraramLead` em `src/lib/domain/dashboard.ts`). Conta a primeira vez de cada rede.
 - Dashboard: leads novos hoje, no mês e em 30 dias (com o gráfico e a comparação com os 30 dias
   anteriores), redes novas na Lista hoje, resultado do mês (Prospects, Abordados, Viraram lead,
@@ -148,19 +148,29 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   (e a tela pede login).
 - O Supabase sabe que o endereço oficial é este (`site_url` do Auth).
 
-## 5. Etapas
+## 5. Etapas e quadros
 
-Lista, E-mail 1, WhatsApp 1, Ligação, E-mail 2, WhatsApp 2 (cadência), Reunião marcada,
-Diagnóstico feito, Proposta enviada, Negociação (funil), Fechado e Descartado (resultado).
+Dois quadros (`quadro` em `ETAPAS`, `src/lib/domain/etapas.ts`):
 
-- Quem responde em qualquer toque pula para Reunião marcada.
-- Descartado exige motivo. "Outro" exige texto.
+- **Outbound** (`/outbound`, prospects de um funil): Lista, E-mail 1, WhatsApp 1, Ligação, E-mail 2,
+  WhatsApp 2 e Descartado.
+- **Comercial** (`/comercial`, leads de todos os funis): Novo lead, Reunião marcada, Diagnóstico
+  feito, Proposta enviada, Negociação, Fechado e Perdido.
+
+Regras:
+
+- **Lead** é quem está no Comercial. Resposta positiva leva de qualquer etapa do Outbound para
+  **Novo lead** (decisão do Nathan). Quem decide é o agente (`marcar_como_lead` no MCP) ou o Nathan
+  (botões "É lead" e "Sem interesse" na tela E-mails, aba Respostas, e na ficha).
+- "Sem interesse" vai para Descartado com o motivo "Respondeu sem interesse".
+- Descartado e Perdido sempre pedem motivo (`PEDEM_MOTIVO`); "Outro" exige texto.
 - "Pediu para não ser contatado" marca `naoContatar` e o lead nunca volta para a Lista nem para a
-  cadência. Ele ainda pode seguir no funil, se a própria rede procurar a MIDIE.
-- Sem resposta, sem verba ou já tem agência: pode voltar para a Lista em 90 dias (`voltarEm`).
-- Fora do perfil: não volta.
+  cadência. Ele ainda pode ir para o Comercial, se a própria rede procurar a MIDIE.
+- Sem resposta, sem verba, já tem agência, respondeu sem interesse: pode voltar para a Lista em 90
+  dias (`voltarEm`). Fora do perfil: não volta.
 
-Para criar ou renomear uma etapa, mexa em `ETAPAS` (`src/lib/domain/etapas.ts`) e nos testes.
+Para criar ou renomear uma etapa: `ETAPAS` em `src/lib/domain/etapas.ts`, os testes e uma migração
+com `alter type public.etapa add value` (ver `20261128150000_quadro_comercial.sql`).
 
 ## 6. Convenções
 

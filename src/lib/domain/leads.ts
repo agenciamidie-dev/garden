@@ -7,6 +7,7 @@
  */
 import {
   diasParaVoltar,
+  PEDEM_MOTIVO,
   MOTIVO_NAO_CONTATAR,
   validarMudanca,
   type Etapa,
@@ -75,16 +76,15 @@ export function aplicarMudanca(
   if (!v.ok) return v;
 
   const em = agora.toISOString();
-  const motivo =
-    pedido.para === "descartado"
-      ? pedido.motivoDescarte === "Outro"
-        ? (pedido.motivoTexto?.trim() ?? null)
-        : (pedido.motivoDescarte ?? null)
-      : null;
+  const motivo = PEDEM_MOTIVO.has(pedido.para)
+    ? pedido.motivoDescarte === "Outro"
+      ? (pedido.motivoTexto?.trim() ?? null)
+      : (pedido.motivoDescarte ?? null)
+    : null;
 
   const novo: Lead = { ...lead, etapa: pedido.para, etapaDesde: em };
 
-  if (pedido.para === "descartado" && pedido.motivoDescarte) {
+  if (PEDEM_MOTIVO.has(pedido.para) && pedido.motivoDescarte) {
     novo.motivoDescarte = motivo;
     const dias = diasParaVoltar(pedido.motivoDescarte);
     novo.voltarEm = dias === null ? null : new Date(agora.getTime() + dias * DIA_MS).toISOString();
@@ -92,7 +92,7 @@ export function aplicarMudanca(
       novo.naoContatar = true;
       novo.naoContatarEm = em;
     }
-  } else if (lead.etapa === "descartado") {
+  } else if (PEDEM_MOTIVO.has(lead.etapa)) {
     // saiu do descarte: o motivo antigo não vale mais
     novo.motivoDescarte = null;
     novo.voltarEm = null;

@@ -126,6 +126,22 @@ const FERRAMENTAS = [
     },
   },
   {
+    name: "marcar_como_lead",
+    description:
+      'A rede respondeu com interesse: tira do Outbound e coloca no quadro Comercial, em Novo lead (passa a contar como lead). Use depois de ler_respostas, quando a resposta for positiva. Para resposta sem interesse, use mover_etapa com etapa descartado e motivo_descarte "Respondeu sem interesse"; para pedido de saída o Garden já cuida sozinho.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "id do lead" },
+        observacao: {
+          type: "string",
+          description: "Resumo curto do interesse (vai para o histórico)",
+        },
+      },
+      required: ["id"],
+    },
+  },
+  {
     name: "enviar_email",
     description:
       'Envia um e-mail em texto simples para o e-mail de expansão do lead, pela caixa contato@agenciamidie.com. Recusa lead sem e-mail, "não contatar" ou descartado, e recusa quando o limite diário acabou. O rodapé "responda SAIR" é colocado sozinho. modo "rascunho" não envia: guarda para o Nathan aprovar. Se o lead estava na Lista, vai para E-mail 1.',
@@ -160,7 +176,7 @@ const FERRAMENTAS = [
   {
     name: "ler_respostas",
     description:
-      "Lê a caixa de entrada e liga cada resposta ao lead (pelo e-mail original ou pelo remetente). Registra email_recebido no lead e devolve só as respostas novas. Quem pedir para sair vira não contatar e vai para Descartado.",
+      "Lê a caixa de entrada e liga cada resposta ao lead (pelo e-mail original ou pelo remetente). Registra email_recebido no lead e devolve só as respostas novas. Quem pedir para sair vira não contatar e vai para Descartado sozinho. Para resposta positiva, chame marcar_como_lead.",
     inputSchema: {
       type: "object",
       properties: {
@@ -194,6 +210,17 @@ async function chamar(nome: string, a: Args, agente: Agente): Promise<Resposta |
       return atualizarLead(idTexto, resto, agente);
     case "registrar_atividade":
       return registrarAtividade(idTexto, resto, agente);
+    case "marcar_como_lead": {
+      const r = await atualizarLead(idTexto, { etapa: "novo_lead" }, agente);
+      if (r.status < 400 && typeof a.observacao === "string" && a.observacao.trim()) {
+        await registrarAtividade(
+          idTexto,
+          { tipo: "nota", texto: `Interesse: ${a.observacao.trim()}` },
+          agente,
+        );
+      }
+      return r;
+    }
     case "enviar_email":
       return enviarEmail(String(a.lead_id ?? ""), a, agente);
     case "aprovar_rascunhos":

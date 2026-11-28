@@ -54,7 +54,7 @@ describe("validarCampos", () => {
 describe("leituras", () => {
   it("lerEtapa só aceita etapa existente", () => {
     expect(lerEtapa("email_1")).toBe("email_1");
-    expect(lerEtapa("perdido")).toBeNull();
+    expect(lerEtapa("em_conversa")).toBeNull();
   });
   it("lerLimite fica entre 1 e 200", () => {
     expect(lerLimite(undefined)).toBe(50);
