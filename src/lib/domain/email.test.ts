@@ -9,6 +9,7 @@ import {
   destinoDoLead,
   idsDoCabecalho,
   inicioDoDiaBrasilia,
+  limiteDaRampa,
   ligarRespostaAoLead,
   pediuParaSair,
   restantesHoje,
@@ -174,5 +175,26 @@ describe("resposta automática", () => {
   it("resposta de gente não é automática", () => {
     expect(ehAutomatica({ autoSubmitted: "no", assunto: "Re: Expansão" })).toBe(false);
     expect(ehAutomatica({})).toBe(false);
+  });
+});
+
+describe("limite que sobe sozinho", () => {
+  const rampa = [15, 25, 35, 50];
+  const dia = (d: string) => new Date(`${d}T15:00:00Z`);
+  it("sobe um degrau por semana a partir do início", () => {
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2026-11-28"))).toBe(15);
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2026-12-04"))).toBe(15);
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2026-12-05"))).toBe(25);
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2026-12-12"))).toBe(35);
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2026-12-19"))).toBe(50);
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, dia("2027-03-01"))).toBe(50);
+  });
+  it("vira o dia no horário de Brasília", () => {
+    // 02:00 UTC do dia 5 ainda é dia 4 em Brasília: semana 1
+    expect(limiteDaRampa(rampa, "2026-11-28", 10, new Date("2026-12-05T02:00:00Z"))).toBe(15);
+  });
+  it("sem rampa vale o fixo, e nunca passa do teto do Titan", () => {
+    expect(limiteDaRampa([], null, 10)).toBe(10);
+    expect(limiteDaRampa([200], "2026-11-28", 10, dia("2026-11-28"))).toBe(100);
   });
 });

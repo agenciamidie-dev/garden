@@ -95,6 +95,10 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
 
 ## E-mail (Titan)
 
+- **Limite que sobe sozinho** (aquecimento do domínio): `MAIL_RAMPA=15,25,35,50` e
+  `MAIL_RAMPA_INICIO=2026-11-28` sobem um degrau por semana (`limiteDaRampa`, com testes). Sem
+  eles, vale `MAIL_DAILY_LIMIT`. Teto de 100 (Titan grátis). Para mudar, edite as variáveis na Vercel e
+  publique de novo.
 - Caixa `contato@agenciamidie.com`. Variáveis na Vercel: `SMTP_HOST`, `SMTP_PORT`, `IMAP_HOST`,
   `IMAP_PORT`, `MAIL_USER`, `MAIL_FROM_NAME`, `MAIL_DAILY_LIMIT` e `MAIL_PASS` (segredo, posto pelo Nathan).
 - Regras sem rede em `src/lib/domain/email.ts` (com testes): destino do lead, limite no dia de Brasília,

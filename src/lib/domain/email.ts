@@ -174,3 +174,29 @@ export function ehAutomatica(cabecalhos: {
     (cabecalhos.assunto ?? "").trim(),
   );
 }
+
+/**
+ * Limite diário que sobe sozinho (aquecimento do domínio): um degrau por
+ * semana a partir de `inicio` (data de Brasília, "2026-11-28"). Depois do
+ * último degrau, fica nele. Sem rampa configurada, vale o limite fixo.
+ * Nunca passa de 100, o teto do Titan grátis para fora do domínio.
+ */
+export const TETO_TITAN = 100;
+
+export function limiteDaRampa(
+  degraus: number[],
+  inicio: string | null,
+  fixo: number,
+  agora: Date = new Date(),
+): number {
+  const validos = degraus.filter((n) => Number.isInteger(n) && n >= 0);
+  if (!inicio || !/^\d{4}-\d{2}-\d{2}$/.test(inicio) || !validos.length) {
+    return Math.min(fixo, TETO_TITAN);
+  }
+  const hoje = Date.parse(`${dayKey(agora)}T00:00:00Z`);
+  const comeco = Date.parse(`${inicio}T00:00:00Z`);
+  const dias = Math.floor((hoje - comeco) / 86_400_000);
+  if (dias < 0) return Math.min(validos[0]!, TETO_TITAN);
+  const semana = Math.min(Math.floor(dias / 7), validos.length - 1);
+  return Math.min(validos[semana]!, TETO_TITAN);
+}
