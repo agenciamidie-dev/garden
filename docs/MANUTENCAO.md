@@ -60,6 +60,17 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 **Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
 
+## Publicação
+
+- Endereço: `https://garden.agenciamidie.com` (projeto `garden` na Vercel, conta `agenciamidie-dev`).
+- DNS: registro CNAME `garden` na zona `agenciamidie.com` da HostGator, apontando para
+  `28442ef82822ce7f.vercel-dns-017.com.`. O site principal `agenciamidie.com` não depende disso.
+- As variáveis de ambiente ficam na Vercel (Settings, Environment Variables). A chave de serviço
+  está como "sensitive": ninguém consegue ler o valor pelo painel.
+- Os links `.vercel.app` só abrem para quem está logado na Vercel; o domínio próprio é público
+  (e a tela pede login).
+- O Supabase sabe que o endereço oficial é este (`site_url` do Auth).
+
 ## 5. Etapas
 
 Lista, E-mail 1, WhatsApp 1, Ligação, E-mail 2, WhatsApp 2 (cadência), Reunião marcada,

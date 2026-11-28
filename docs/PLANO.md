@@ -52,7 +52,7 @@ tarefa manual ou é pulado. Aguarda decisão do Nathan.
 
 ## Pendências do Nathan
 
-1. Publicar na Vercel com as variáveis de ambiente. Supabase já criado e configurado.
+1. Fazer o primeiro acesso em https://garden.agenciamidie.com (publicado e testado).
 2. Arquivos do Obsidian: `Sobre a MIDIE.md`, `Pipeline.md`, `Métricas da agência.md`,
    `Preço e pacotes.md`.
 3. Decidir o WhatsApp 1 sem opt-in (seção acima).
