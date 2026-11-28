@@ -91,7 +91,13 @@ export type MensagemLida = {
   assunto: string;
   texto: string;
   data: string | null;
+  autoSubmitted: string | null;
+  precedence: string | null;
 };
+
+function cabecalho(v: unknown): string | null {
+  return typeof v === "string" ? v : null;
+}
 
 /** Lê as mensagens da Caixa de entrada desde a data (as 100 mais novas). */
 export async function lerCaixaDeEntrada(c: ConfigEmail, desde: Date): Promise<MensagemLida[]> {
@@ -116,6 +122,8 @@ export async function lerCaixaDeEntrada(c: ConfigEmail, desde: Date): Promise<Me
             assunto: p.subject ?? "",
             texto: (p.text ?? "").slice(0, 20_000),
             data: p.date ? p.date.toISOString() : null,
+            autoSubmitted: cabecalho(p.headers.get("auto-submitted")),
+            precedence: cabecalho(p.headers.get("precedence")),
           });
         }
       }

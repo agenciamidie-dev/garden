@@ -2,8 +2,8 @@
 
 /**
  * Tela de E-mails: aba "Para aprovar" (rascunhos dos agentes, com Aprovar e
- * Descartar) e aba "Respostas" (o que chegou na caixa, inclusive o que não
- * deu para ligar a um lead).
+ * Descartar) e aba "Respostas" (respostas dos leads; o resto da caixa fica
+ * só no Titan).
  */
 import { useState, useTransition } from "react";
 import Link from "next/link";

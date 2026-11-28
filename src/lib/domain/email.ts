@@ -156,3 +156,21 @@ export function ligarRespostaAoLead(
   if (doRemetente.length === 1) return { leadId: doRemetente[0]!, por: "remetente" };
   return null;
 }
+
+/**
+ * Resposta automática (férias, "fora do escritório", aviso de sistema)? Usa
+ * os cabeçalhos que esses e-mails trazem. Ela ainda vai para o histórico do
+ * lead, mas não vale como pedido para sair.
+ */
+export function ehAutomatica(cabecalhos: {
+  autoSubmitted?: string | null;
+  precedence?: string | null;
+  assunto?: string | null;
+}): boolean {
+  const auto = (cabecalhos.autoSubmitted ?? "").trim().toLowerCase();
+  if (auto && auto !== "no") return true;
+  if (/^(bulk|junk|list|auto_reply)$/i.test((cabecalhos.precedence ?? "").trim())) return true;
+  return /^(resposta autom[aá]tica|automatic reply|auto[- ]?reply|out of office|fora do escrit[oó]rio)/i.test(
+    (cabecalhos.assunto ?? "").trim(),
+  );
+}

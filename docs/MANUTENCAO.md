@@ -100,6 +100,9 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
 - Regras sem rede em `src/lib/domain/email.ts` (com testes): destino do lead, limite no dia de Brasília,
   rodapé, pedido para sair (ignora o texto citado) e ligação da resposta ao lead (In-Reply-To,
   References, remetente; remetente de mais de um lead fica sem lead).
+- `ler_respostas` só guarda o que é resposta de um lead: a caixa contato@ recebe de tudo (newsletter,
+  aviso do Titan, clientes) e isso fica só no Titan. Resposta automática (férias) entra no histórico,
+  mas não vale como pedido para sair (`ehAutomatica`).
 - Conversa com o Titan em `src/lib/email/conexao.ts` (nodemailer, imapflow, mailparser). O e-mail é
   montado uma vez e o mesmo texto é enviado e guardado na pasta Enviados.
 - Fluxo em `src/lib/email/servico-email.ts`: confere o lead, reserva a vaga do limite no banco

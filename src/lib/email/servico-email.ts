@@ -19,6 +19,7 @@ import { MOTIVO_NAO_CONTATAR } from "@/lib/domain/etapas";
 import {
   corpoComRodape,
   destinoDoLead,
+  ehAutomatica,
   idsDoCabecalho,
   inicioDoDiaBrasilia,
   ligarRespostaAoLead,
@@ -354,13 +355,25 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
   }
 
   const registradas: Record<string, unknown>[] = [];
+  let ignoradas = 0;
   for (const m of novas) {
     const ligacao = ligarRespostaAoLead(m, leadPorMessageId, leadsPorEmail);
-    const saida = pediuParaSair(m.assunto, m.texto);
+    // A caixa contato@ recebe de tudo (newsletter, aviso do Titan, clientes).
+    // Só entra no Garden o que é resposta de um lead: o resto fica só no Titan.
+    if (!ligacao) {
+      ignoradas++;
+      continue;
+    }
+    const automatica = ehAutomatica({
+      autoSubmitted: m.autoSubmitted,
+      precedence: m.precedence,
+      assunto: m.assunto,
+    });
+    const saida = !automatica && pediuParaSair(m.assunto, m.texto);
     const { data: linha, error } = await sb
       .from("emails")
       .insert({
-        lead_id: ligacao?.leadId ?? null,
+        lead_id: ligacao.leadId,
         direcao: "recebido",
         status: "recebido",
         assunto: m.assunto.slice(0, 500),
@@ -379,7 +392,7 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
     if (error || !linha) continue;
 
     let rede: string | null = null;
-    if (ligacao) {
+    {
       await sb.from("atividades").insert({
         lead_id: ligacao.leadId,
         tipo: "email_recebido",
@@ -398,9 +411,10 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
 
     registradas.push({
       email_id: linha.id,
-      lead_id: ligacao?.leadId ?? null,
+      lead_id: ligacao.leadId,
       rede,
-      ligado_por: ligacao?.por ?? null,
+      ligado_por: ligacao.por,
+      automatica,
       de: m.de,
       assunto: m.assunto,
       texto: m.texto.slice(0, 1000),
@@ -411,7 +425,7 @@ export async function lerRespostas(desde: unknown): Promise<Resposta> {
 
   return ok({
     novas: registradas.length,
-    sem_lead: registradas.filter((r) => !r.lead_id).length,
+    ignoradas_sem_lead: ignoradas,
     respostas: registradas,
   });
 }

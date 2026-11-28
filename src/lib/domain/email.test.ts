@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import {
   corpoComRodape,
+  ehAutomatica,
   destinoDoLead,
   idsDoCabecalho,
   inicioDoDiaBrasilia,
@@ -160,5 +161,18 @@ describe("ligar resposta ao lead", () => {
     expect(idsDoCabecalho("<a@b> <c@d>")).toEqual(["a@b", "c@d"]);
     expect(idsDoCabecalho(["<a@b>", "<c@d>"])).toEqual(["a@b", "c@d"]);
     expect(idsDoCabecalho(null)).toEqual([]);
+  });
+});
+
+describe("resposta automática", () => {
+  it("reconhece pelos cabeçalhos e pelo assunto", () => {
+    expect(ehAutomatica({ autoSubmitted: "auto-replied" })).toBe(true);
+    expect(ehAutomatica({ precedence: "bulk" })).toBe(true);
+    expect(ehAutomatica({ assunto: "Resposta automática: Expansão" })).toBe(true);
+    expect(ehAutomatica({ assunto: "Out of Office: Expansão" })).toBe(true);
+  });
+  it("resposta de gente não é automática", () => {
+    expect(ehAutomatica({ autoSubmitted: "no", assunto: "Re: Expansão" })).toBe(false);
+    expect(ehAutomatica({})).toBe(false);
   });
 });
