@@ -1,0 +1,409 @@
+"use client";
+
+/**
+ * Kanban do pipeline de prospecção: Lista, os cinco toques da cadência,
+ * o funil e o resultado. Arrastar muda a etapa; soltar em Descartado pede o
+ * motivo. No celular, segurar o cartão por um instante começa o arrasto
+ * (sem isso, rolar a tela arrastaria cartões sem querer), e a ficha tem um
+ * seletor "Mover para" para quem preferir não arrastar.
+ *
+ * Toda mudança passa por `aplicarMudanca` (regra testada em
+ * src/lib/domain/leads.ts) e vai para o histórico do lead.
+ */
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  closestCorners,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import { RotateCcw, Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import {
+  ETAPAS,
+  NOMES_BLOCO,
+  type Bloco,
+  type Etapa,
+  type PedidoDeMudanca,
+} from "@/lib/domain/etapas";
+import { aplicarMudanca, tempoDesde, type Lead } from "@/lib/domain/leads";
+import { repositorioLocal, type RepositorioLeads } from "@/lib/leads/repositorio";
+import { DialogoDescarte } from "./dialogo-descarte";
+import { FichaLead } from "./ficha-lead";
+
+/** Quem está mexendo na tela. Vira o usuário logado quando o login entrar. */
+const USUARIO = "Nathan";
+
+const FUNIS = [{ chave: "prospeccao", nome: "Prospecção ativa" }];
+
+export function Quadro() {
+  const repo = useRef<RepositorioLeads | null>(null);
+  const [leads, setLeads] = useState<Lead[] | null>(null);
+  const [funil, setFunil] = useState(FUNIS[0]!.chave);
+  const [busca, setBusca] = useState("");
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [descartando, setDescartando] = useState<Lead | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [, setTick] = useState(0);
+  // soltar o cartão também gera um clique; isto evita abrir a ficha
+  const acabouDeArrastar = useRef(false);
+
+  useEffect(() => {
+    repo.current = repositorioLocal();
+    setLeads(repo.current.listar());
+    // "há 5 min" se atualiza sozinho
+    const t = setInterval(() => setTick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!erro) return;
+    const t = setTimeout(() => setErro(null), 5000);
+    return () => clearTimeout(t);
+  }, [erro]);
+
+  const sensores = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
+  );
+
+  const visiveis = useMemo(() => {
+    const termo = normalizar(busca);
+    return (leads ?? []).filter(
+      (l) =>
+        l.funil === funil &&
+        (!termo ||
+          normalizar(`${l.rede} ${l.decisor ?? ""} ${l.segmento} ${l.cidade}`).includes(termo)),
+    );
+  }, [leads, funil, busca]);
+
+  const porEtapa = useMemo(() => {
+    const m = new Map<Etapa, Lead[]>(ETAPAS.map((e) => [e.chave, []]));
+    for (const l of visiveis) m.get(l.etapa)?.push(l);
+    // mais antigo na etapa primeiro: é quem está esperando o próximo passo
+    for (const lista of m.values()) lista.sort((a, b) => a.etapaDesde.localeCompare(b.etapaDesde));
+    return m;
+  }, [visiveis]);
+
+  const blocos = useMemo(() => {
+    const grupos: { bloco: Bloco; etapas: (typeof ETAPAS)[number][] }[] = [];
+    for (const e of ETAPAS) {
+      const ultimo = grupos.at(-1);
+      if (ultimo?.bloco === e.bloco) ultimo.etapas.push(e);
+      else grupos.push({ bloco: e.bloco, etapas: [e] });
+    }
+    return grupos;
+  }, []);
+
+  function mover(lead: Lead, pedido: PedidoDeMudanca): boolean {
+    const r = aplicarMudanca(lead, pedido, USUARIO);
+    if (!r.ok) {
+      setErro(r.erro);
+      return false;
+    }
+    repo.current?.salvar(r.lead, r.historico);
+    setLeads((cur) => cur?.map((l) => (l.id === r.lead.id ? r.lead : l)) ?? null);
+    return true;
+  }
+
+  function aoSoltar(e: DragEndEvent) {
+    setArrastando(null);
+    setTimeout(() => (acabouDeArrastar.current = false), 0);
+    if (!e.over) return;
+    const lead = leads?.find((l) => l.id === String(e.active.id));
+    const para = String(e.over.id) as Etapa;
+    if (!lead || lead.etapa === para) return;
+    if (para === "descartado") {
+      setDescartando(lead);
+      return;
+    }
+    mover(lead, { para });
+  }
+
+  function abrir(id: string) {
+    if (!acabouDeArrastar.current) setAberto(id);
+  }
+
+  const leadArrastado = arrastando ? leads?.find((l) => l.id === arrastando) : null;
+  const leadAberto = aberto ? leads?.find((l) => l.id === aberto) : null;
+
+  return (
+    <div className="flex h-dvh flex-col">
+      <header className="border-line bg-surface flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-6">
+        <div className="mr-auto">
+          <h1 className="text-xl font-semibold tracking-tight">Pipeline</h1>
+          <p className="text-muted text-sm">
+            {leads === null
+              ? "Carregando..."
+              : busca.trim()
+                ? `${visiveis.length} lead(s) encontrados`
+                : `${visiveis.length} lead(s). Arraste os cartões entre as etapas.`}
+          </p>
+        </div>
+
+        <select
+          value={funil}
+          onChange={(e) => setFunil(e.target.value)}
+          aria-label="Funil"
+          className="border-line bg-surface h-9 rounded-lg border px-3 text-sm"
+        >
+          {FUNIS.map((f) => (
+            <option key={f.chave} value={f.chave}>
+              {f.nome}
+            </option>
+          ))}
+        </select>
+
+        <div className="relative order-last w-full sm:order-none sm:w-64">
+          <Search className="text-faint pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <input
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar rede, decisor ou cidade"
+            aria-label="Buscar lead"
+            className="border-line bg-surface focus:border-primary h-9 w-full rounded-lg border pr-9 pl-9 text-sm outline-none"
+          />
+          {busca ? (
+            <button
+              type="button"
+              onClick={() => setBusca("")}
+              aria-label="Limpar busca"
+              className="text-faint hover:text-ink absolute top-1/2 right-3 -translate-y-1/2"
+            >
+              <X className="size-4" />
+            </button>
+          ) : null}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (
+              repo.current &&
+              confirm("Voltar os cartões de exemplo para as posições iniciais?")
+            ) {
+              setLeads(repo.current.reiniciar());
+            }
+          }}
+          className="text-muted hover:text-ink flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm"
+          title="Só existe enquanto o sistema roda sem banco"
+        >
+          <RotateCcw className="size-4" />
+          <span className="hidden sm:inline">Reiniciar exemplos</span>
+        </button>
+      </header>
+
+      <div className="bg-primary-soft text-ink px-4 py-2 text-xs sm:px-6">
+        Modo de demonstração: os leads são fictícios e as mudanças ficam só neste navegador até o
+        banco de dados ser ligado.
+      </div>
+
+      {erro ? (
+        <div
+          role="alert"
+          className="bg-danger-soft text-danger fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-lg px-4 py-3 text-sm shadow-lg"
+        >
+          {erro}
+        </div>
+      ) : null}
+
+      <DndContext
+        id="pipeline"
+        sensors={sensores}
+        collisionDetection={closestCorners}
+        onDragStart={(e) => {
+          setArrastando(String(e.active.id));
+          acabouDeArrastar.current = true;
+        }}
+        onDragEnd={aoSoltar}
+        onDragCancel={() => {
+          setArrastando(null);
+          setTimeout(() => (acabouDeArrastar.current = false), 0);
+        }}
+      >
+        <div className="flex flex-1 snap-x gap-5 overflow-x-auto px-4 py-4 sm:px-6">
+          {blocos.map(({ bloco, etapas }) => (
+            <section key={bloco} className="flex shrink-0 flex-col">
+              <h2 className="text-faint mb-2 px-1 text-[11px] font-semibold tracking-wider uppercase">
+                {NOMES_BLOCO[bloco]}
+              </h2>
+              <div className="flex min-h-0 flex-1 gap-3">
+                {etapas.map((e) => (
+                  <Coluna
+                    key={e.chave}
+                    etapa={e.chave}
+                    nome={e.nome}
+                    cor={e.cor}
+                    total={porEtapa.get(e.chave)?.length ?? 0}
+                  >
+                    {(porEtapa.get(e.chave) ?? []).map((l) => (
+                      <CartaoArrastavel
+                        key={l.id}
+                        lead={l}
+                        apagado={arrastando === l.id}
+                        aoAbrir={abrir}
+                      />
+                    ))}
+                  </Coluna>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <DragOverlay>
+          {leadArrastado ? <Cartao lead={leadArrastado} flutuando /> : null}
+        </DragOverlay>
+      </DndContext>
+
+      {descartando ? (
+        <DialogoDescarte
+          rede={descartando.rede}
+          aoCancelar={() => setDescartando(null)}
+          aoConfirmar={(motivoDescarte, motivoTexto) => {
+            if (mover(descartando, { para: "descartado", motivoDescarte, motivoTexto })) {
+              setDescartando(null);
+            }
+          }}
+        />
+      ) : null}
+
+      {leadAberto ? (
+        <FichaLead
+          lead={leadAberto}
+          historico={repo.current?.historico(leadAberto.id) ?? []}
+          aoFechar={() => setAberto(null)}
+          aoMover={(para) => {
+            if (para === "descartado") setDescartando(leadAberto);
+            else mover(leadAberto, { para });
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function normalizar(t: string) {
+  return t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+function Coluna({
+  etapa,
+  nome,
+  cor,
+  total,
+  children,
+}: {
+  etapa: Etapa;
+  nome: string;
+  cor: string;
+  total: number;
+  children: ReactNode;
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: etapa });
+  return (
+    <div className="bg-surface-2 flex w-[17rem] shrink-0 snap-start flex-col rounded-xl">
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <span className={cn("size-2 rounded-full", cor)} />
+        <span className="text-sm font-medium">{nome}</span>
+        <span className="bg-surface text-muted ml-auto rounded-full px-2 py-0.5 text-xs font-medium">
+          {total}
+        </span>
+      </div>
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "flex-1 space-y-2 overflow-y-auto rounded-b-xl p-2 transition-colors",
+          isOver && "bg-primary-soft",
+        )}
+      >
+        {children}
+        {total === 0 ? <p className="text-faint py-8 text-center text-xs">Vazio</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function CartaoArrastavel({
+  lead,
+  apagado,
+  aoAbrir,
+}: {
+  lead: Lead;
+  apagado: boolean;
+  aoAbrir: (id: string) => void;
+}) {
+  const { setNodeRef, listeners, attributes, transform } = useDraggable({ id: lead.id });
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      onClick={() => aoAbrir(lead.id)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") aoAbrir(lead.id);
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`Abrir ${lead.rede}`}
+      style={{ transform: CSS.Translate.toString(transform) }}
+      className={cn("cursor-pointer outline-none select-none", apagado && "opacity-40")}
+    >
+      <Cartao lead={lead} />
+    </div>
+  );
+}
+
+function corNota(nota: number) {
+  if (nota >= 85) return "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300";
+  if (nota >= 70) return "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300";
+  return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300";
+}
+
+function Cartao({ lead, flutuando = false }: { lead: Lead; flutuando?: boolean }) {
+  return (
+    <div
+      className={cn(
+        "border-line bg-surface rounded-lg border p-3 shadow-sm transition-shadow hover:shadow-md",
+        flutuando && "ring-primary rotate-2 shadow-lg ring-2",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[15px] leading-snug font-semibold">{lead.rede}</p>
+        {lead.nota != null ? (
+          <span
+            className={cn(
+              "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+              corNota(lead.nota),
+            )}
+            title="Nota de encaixe"
+          >
+            {lead.nota}
+          </span>
+        ) : null}
+      </div>
+      <p className="text-muted mt-1 text-[13px]">
+        {lead.segmento} · {lead.cidade}/{lead.uf}
+        {lead.unidades ? ` · ${lead.unidades} un.` : ""}
+      </p>
+      {lead.decisor ? (
+        <p className="mt-1 text-[13px]">
+          {lead.decisor}
+          {lead.cargo ? <span className="text-muted">, {lead.cargo}</span> : null}
+        </p>
+      ) : null}
+      {lead.etapa === "descartado" && lead.motivoDescarte ? (
+        <p className="text-danger mt-1 text-xs">{lead.motivoDescarte}</p>
+      ) : null}
+      <p className="text-faint mt-2 text-xs">Nesta etapa {tempoDesde(lead.etapaDesde)}</p>
+    </div>
+  );
+}

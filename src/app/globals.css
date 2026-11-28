@@ -1,0 +1,62 @@
+/*
+ * Estilos globais do Garden: Tailwind e os tokens de cor.
+ * Cada token é uma variável CSS redefinida no modo escuro, e o `@theme inline`
+ * mantém a referência, então `bg-surface` troca sozinho sem `dark:` nas telas.
+ * Cores provisórias até o design system da MIDIE entrar.
+ */
+@import "tailwindcss";
+
+:root {
+  --ground: #f5f7f4;
+  --surface: #ffffff;
+  --surface-2: #eef2ec;
+  --line: #dde4da;
+  --ink: #1f2a1f;
+  --muted: #536053;
+  --faint: #7a857a;
+  --primary: #2f6b3a;
+  --primary-hover: #25562e;
+  --primary-ink: #ffffff;
+  --primary-soft: #e4f0e4;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #111611;
+    --surface: #182018;
+    --surface-2: #1f291f;
+    --line: #2c382c;
+    --ink: #e9efe7;
+    --muted: #a7b3a5;
+    --faint: #7f8b7d;
+    --primary: #7fc28a;
+    --primary-hover: #97d0a0;
+    --primary-ink: #0f1a10;
+    --primary-soft: #223524;
+    --danger: #f18b82;
+    --danger-soft: #3a1d1a;
+  }
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-ink: var(--primary-ink);
+  --color-primary-soft: var(--primary-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+}
+
+body {
+  background: var(--ground);
+  color: var(--ink);
+}
