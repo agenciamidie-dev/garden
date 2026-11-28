@@ -6,11 +6,9 @@ acompanha e mexe pela tela.
 
 ## Estado atual
 
-- **Pipeline (kanban)** em `/pipeline`, com arrasto no computador e no celular, ficha do lead,
-  descarte com motivo e histórico de etapas.
-- **Modo de demonstração:** ainda não há banco. Os leads são fictícios e as mudanças ficam no
-  navegador (`localStorage`). A troca para o Supabase acontece só em
-  `src/lib/leads/repositorio.ts`.
+- **Login** com e-mail e senha. O primeiro acesso cria a conta do dono uma única vez.
+- **Pipeline (kanban)** em `/pipeline`, ligado ao Supabase: arrasto no computador e no celular,
+  ficha do lead, descarte com motivo e histórico de etapas gravado pelo banco.
 
 O plano completo está em [`docs/PLANO.md`](docs/PLANO.md). O mapa do código e as regras de
 manutenção estão em [`docs/MANUTENCAO.md`](docs/MANUTENCAO.md).
@@ -19,6 +17,7 @@ manutenção estão em [`docs/MANUTENCAO.md`](docs/MANUTENCAO.md).
 
 ```bash
 pnpm install
+cp .env.example .env.local   # preencha com as chaves do Supabase
 pnpm dev
 ```
 
@@ -30,5 +29,5 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 
 ## Tecnologia
 
-Next.js 15 (App Router), React 19, Tailwind 4, dnd-kit e Vitest. A mesma base do MIDIE360. O
-Supabase e a Vercel entram na fase 0, quando o banco for criado.
+Next.js 15 (App Router), React 19, Tailwind 4, dnd-kit, Supabase (Postgres, Auth) e Vitest. A
+mesma base do MIDIE360. Publicação na Vercel.

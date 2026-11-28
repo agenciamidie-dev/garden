@@ -2,19 +2,65 @@
 
 Como o sistema funciona hoje e onde mexer em cada coisa. Atualizado em 28/11/2026.
 
+Armadilhas do Supabase já conhecidas no MIDIE360 valem aqui: consulta devolve no máximo 1.000
+linhas sem erro (use `buscarTodas`) e `.in()` com muitos ids estoura a URL (use `emLotes`).
+
 ## 1. O que existe
 
-| Parte                                   | Onde                                    |
-| --------------------------------------- | --------------------------------------- |
-| Tela do pipeline (kanban)               | `src/app/pipeline/quadro.tsx`           |
-| Janela de descarte                      | `src/app/pipeline/dialogo-descarte.tsx` |
-| Ficha do lead (gaveta)                  | `src/app/pipeline/ficha-lead.tsx`       |
-| Etapas, blocos e regras de mudança      | `src/lib/domain/etapas.ts` (com testes) |
-| Lead, aplicação da mudança, wa.me       | `src/lib/domain/leads.ts` (com testes)  |
-| Onde os leads ficam guardados           | `src/lib/leads/repositorio.ts`          |
-| Leads fictícios do modo de demonstração | `src/lib/leads/exemplos.ts`             |
+| Parte                                 | Onde                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------- |
+| Login e primeiro acesso               | `src/app/login/` (`actions.ts` tem a regra do primeiro acesso)        |
+| Exigir login em toda tela             | `middleware.ts` + `src/lib/supabase/middleware.ts`                    |
+| Tela do pipeline (kanban)             | `src/app/pipeline/quadro.tsx`                                         |
+| Mover lead e ler histórico (servidor) | `src/app/pipeline/actions.ts`                                         |
+| Janela de descarte                    | `src/app/pipeline/dialogo-descarte.tsx`                               |
+| Ficha do lead (gaveta)                | `src/app/pipeline/ficha-lead.tsx`                                     |
+| Etapas, blocos e regras de mudança    | `src/lib/domain/etapas.ts` (com testes)                               |
+| Lead, aplicação da mudança, wa.me     | `src/lib/domain/leads.ts` (com testes)                                |
+| Regra de não duplicar                 | `src/lib/domain/duplicados.ts` (com testes) e índices únicos no banco |
+| Linha do banco para Lead              | `src/lib/leads/mapa.ts` (com testes)                                  |
+| Clientes do Supabase                  | `src/lib/supabase/` (`server.ts`, `admin.ts`, `paginar.ts`)           |
+| Banco (tabelas, gatilhos, RLS)        | `supabase/migrations/`                                                |
 
-## 2. Etapas
+## 2. Banco de dados (Supabase)
+
+- Projeto `Garden` (`zvywveeojxtibovutyro`), região São Paulo (`sa-east-1`).
+- Tabelas: `leads`, `lead_etapas_historico`, `atividades`, `funis`, `agentes`.
+- **Histórico por gatilho:** toda mudança de etapa grava uma linha em `lead_etapas_historico`,
+  venha da tela, da API ou de agente. Quem moveu vem de `leads.etapa_alterada_por`; nulo quer
+  dizer regra automática.
+- **Não duplicar:** `dominio_normalizado` e `rede_normalizada` são colunas calculadas pelo banco,
+  com índice único.
+- **Não contatar:** uma regra (`check`) do banco impede lead `nao_contatar` na Lista ou na
+  cadência, mesmo que alguém grave direto.
+- **Permissões:** projeto novo do Supabase não libera tabela para a API sozinho. Toda tabela nova
+  precisa de `grant` para `authenticated` (ver `20261128130000_permissoes.sql`), senão a tela fica
+  vazia sem erro.
+- **Cadastro aberto desligado** (`disable_signup`). Contas só pelo primeiro acesso ou pelo painel
+  do Supabase. Como qualquer conta logada vê todos os leads, nunca religue.
+- Migrações novas: crie um arquivo novo em `supabase/migrations/`; nunca edite um já aplicado.
+
+## 3. Login
+
+- E-mail e senha. Toda tela exige login (`middleware.ts`).
+- **Primeiro acesso:** cria a conta só se o e-mail for o de `GARDEN_EMAIL_DONO` e ainda não
+  existir nenhuma conta. Depois disso, a opção sempre recusa.
+
+## 4. Variáveis de ambiente
+
+| Variável                        | Para quê                                                 |
+| ------------------------------- | -------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`      | endereço do projeto                                      |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | chave pública (pode ir para o navegador; a RLS protege)  |
+| `SUPABASE_SERVICE_ROLE_KEY`     | chave de serviço; **só servidor**, passa por cima da RLS |
+| `GARDEN_EMAIL_DONO`             | e-mail que pode fazer o primeiro acesso                  |
+
+Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Environment Variables.
+
+**Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
+`NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
+
+## 5. Etapas
 
 Lista, E-mail 1, WhatsApp 1, Ligação, E-mail 2, WhatsApp 2 (cadência), Reunião marcada,
 Diagnóstico feito, Proposta enviada, Negociação (funil), Fechado e Descartado (resultado).
@@ -28,14 +74,7 @@ Diagnóstico feito, Proposta enviada, Negociação (funil), Fechado e Descartado
 
 Para criar ou renomear uma etapa, mexa em `ETAPAS` (`src/lib/domain/etapas.ts`) e nos testes.
 
-## 3. Modo de demonstração
-
-Ainda não há banco. `repositorioLocal()` guarda no `localStorage` do navegador e cai nos leads de
-exemplo quando não há nada salvo. O botão "Reiniciar exemplos" volta tudo ao início. Quando o
-Supabase entrar, crie outro repositório com a mesma interface `RepositorioLeads` e apague o modo
-de demonstração.
-
-## 4. Convenções
+## 6. Convenções
 
 - Regra sem banco em `src/lib/domain/`, com teste ao lado.
 - Telas só buscam dados e chamam as regras.

@@ -51,7 +51,7 @@ export interface Lead {
 
 export interface MudancaEtapa {
   leadId: string;
-  de: Etapa;
+  de: Etapa | null;
   para: Etapa;
   /** quem moveu: pessoa ou agente; null quando foi regra automática */
   por: string | null;

@@ -8,7 +8,9 @@
  * seletor "Mover para" para quem preferir não arrastar.
  *
  * Toda mudança passa por `aplicarMudanca` (regra testada em
- * src/lib/domain/leads.ts) e vai para o histórico do lead.
+ * src/lib/domain/leads.ts). O cartão anda na hora e a gravação vai para o
+ * servidor (`moverLead`); se o servidor recusar, o cartão volta e o motivo
+ * aparece. O histórico é gravado pelo gatilho do banco.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -24,7 +26,7 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { RotateCcw, Search, X } from "lucide-react";
+import { LogOut, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   ETAPAS,
@@ -34,19 +36,21 @@ import {
   type PedidoDeMudanca,
 } from "@/lib/domain/etapas";
 import { aplicarMudanca, tempoDesde, type Lead } from "@/lib/domain/leads";
-import { repositorioLocal, type RepositorioLeads } from "@/lib/leads/repositorio";
+import { moverLead } from "./actions";
 import { DialogoDescarte } from "./dialogo-descarte";
 import { FichaLead } from "./ficha-lead";
 
-/** Quem está mexendo na tela. Vira o usuário logado quando o login entrar. */
-const USUARIO = "Nathan";
-
-const FUNIS = [{ chave: "prospeccao", nome: "Prospecção ativa" }];
-
-export function Quadro() {
-  const repo = useRef<RepositorioLeads | null>(null);
-  const [leads, setLeads] = useState<Lead[] | null>(null);
-  const [funil, setFunil] = useState(FUNIS[0]!.chave);
+export function Quadro({
+  leadsIniciais,
+  funis,
+  usuario,
+}: {
+  leadsIniciais: Lead[];
+  funis: { chave: string; nome: string }[];
+  usuario: string;
+}) {
+  const [leads, setLeads] = useState<Lead[]>(leadsIniciais);
+  const [funil, setFunil] = useState(funis[0]?.chave ?? "prospeccao");
   const [busca, setBusca] = useState("");
   const [arrastando, setArrastando] = useState<string | null>(null);
   const [descartando, setDescartando] = useState<Lead | null>(null);
@@ -56,9 +60,9 @@ export function Quadro() {
   // soltar o cartão também gera um clique; isto evita abrir a ficha
   const acabouDeArrastar = useRef(false);
 
+  useEffect(() => setLeads(leadsIniciais), [leadsIniciais]);
+
   useEffect(() => {
-    repo.current = repositorioLocal();
-    setLeads(repo.current.listar());
     // "há 5 min" se atualiza sozinho
     const t = setInterval(() => setTick((n) => n + 1), 60_000);
     return () => clearInterval(t);
@@ -77,7 +81,7 @@ export function Quadro() {
 
   const visiveis = useMemo(() => {
     const termo = normalizar(busca);
-    return (leads ?? []).filter(
+    return leads.filter(
       (l) =>
         l.funil === funil &&
         (!termo ||
@@ -103,14 +107,25 @@ export function Quadro() {
     return grupos;
   }, []);
 
+  function trocar(novo: Lead) {
+    setLeads((cur) => cur.map((l) => (l.id === novo.id ? novo : l)));
+  }
+
+  /** Confere a regra na hora; devolve false se a mudança não pode acontecer. */
   function mover(lead: Lead, pedido: PedidoDeMudanca): boolean {
-    const r = aplicarMudanca(lead, pedido, USUARIO);
+    const r = aplicarMudanca(lead, pedido, usuario);
     if (!r.ok) {
       setErro(r.erro);
       return false;
     }
-    repo.current?.salvar(r.lead, r.historico);
-    setLeads((cur) => cur?.map((l) => (l.id === r.lead.id ? r.lead : l)) ?? null);
+    trocar(r.lead);
+    void moverLead(lead.id, pedido).then((res) => {
+      if (res.ok) trocar(res.lead);
+      else {
+        trocar(lead);
+        setErro(res.erro);
+      }
+    });
     return true;
   }
 
@@ -118,7 +133,7 @@ export function Quadro() {
     setArrastando(null);
     setTimeout(() => (acabouDeArrastar.current = false), 0);
     if (!e.over) return;
-    const lead = leads?.find((l) => l.id === String(e.active.id));
+    const lead = leads.find((l) => l.id === String(e.active.id));
     const para = String(e.over.id) as Etapa;
     if (!lead || lead.etapa === para) return;
     if (para === "descartado") {
@@ -132,8 +147,8 @@ export function Quadro() {
     if (!acabouDeArrastar.current) setAberto(id);
   }
 
-  const leadArrastado = arrastando ? leads?.find((l) => l.id === arrastando) : null;
-  const leadAberto = aberto ? leads?.find((l) => l.id === aberto) : null;
+  const leadArrastado = arrastando ? leads.find((l) => l.id === arrastando) : null;
+  const leadAberto = aberto ? leads.find((l) => l.id === aberto) : null;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -141,10 +156,10 @@ export function Quadro() {
         <div className="mr-auto">
           <h1 className="text-xl font-semibold tracking-tight">Pipeline</h1>
           <p className="text-muted text-sm">
-            {leads === null
-              ? "Carregando..."
-              : busca.trim()
-                ? `${visiveis.length} lead(s) encontrados`
+            {busca.trim()
+              ? `${visiveis.length} lead(s) encontrados`
+              : visiveis.length === 0
+                ? "Nenhum lead ainda. Os leads do Frank aparecem aqui."
                 : `${visiveis.length} lead(s). Arraste os cartões entre as etapas.`}
           </p>
         </div>
@@ -155,7 +170,7 @@ export function Quadro() {
           aria-label="Funil"
           className="border-line bg-surface h-9 rounded-lg border px-3 text-sm"
         >
-          {FUNIS.map((f) => (
+          {funis.map((f) => (
             <option key={f.chave} value={f.chave}>
               {f.nome}
             </option>
@@ -183,28 +198,16 @@ export function Quadro() {
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            if (
-              repo.current &&
-              confirm("Voltar os cartões de exemplo para as posições iniciais?")
-            ) {
-              setLeads(repo.current.reiniciar());
-            }
-          }}
-          className="text-muted hover:text-ink flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm"
-          title="Só existe enquanto o sistema roda sem banco"
-        >
-          <RotateCcw className="size-4" />
-          <span className="hidden sm:inline">Reiniciar exemplos</span>
-        </button>
+        <form action="/sair" method="post">
+          <button
+            className="text-muted hover:text-ink flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm"
+            title={`Sair (${usuario})`}
+          >
+            <LogOut className="size-4" />
+            <span className="hidden sm:inline">Sair</span>
+          </button>
+        </form>
       </header>
-
-      <div className="bg-primary-soft text-ink px-4 py-2 text-xs sm:px-6">
-        Modo de demonstração: os leads são fictícios e as mudanças ficam só neste navegador até o
-        banco de dados ser ligado.
-      </div>
 
       {erro ? (
         <div
@@ -279,7 +282,6 @@ export function Quadro() {
       {leadAberto ? (
         <FichaLead
           lead={leadAberto}
-          historico={repo.current?.historico(leadAberto.id) ?? []}
           aoFechar={() => setAberto(null)}
           aoMover={(para) => {
             if (para === "descartado") setDescartando(leadAberto);

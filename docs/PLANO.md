@@ -40,19 +40,19 @@ tarefa manual ou é pulado. Aguarda decisão do Nathan.
 
 ## Fases
 
-| Fase        | Entrega                                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| 0a (pronta) | kanban com etapas, ficha, descarte com motivo, histórico, modo de demonstração                                     |
-| 0b          | Supabase, login, API REST com chave por agente, MCP por HTTP, importação do Obsidian por envio de arquivo, números |
-| 1           | WhatsApp dentro do Garden: receber, responder, tempo real, número próprio                                          |
-| 2           | IA SDR (Claude) respondendo quem escreve                                                                           |
-| 3           | Cadência automática com limites, horário útil, aprovação diária, saúde do número, SAIR                             |
-| 4           | Painel comercial com filtro de datas igual ao da Meta                                                              |
-| 5           | Ferramentas novas no MCP                                                                                           |
+| Fase        | Entrega                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------- |
+| 0a (pronta) | kanban com etapas, ficha, descarte com motivo, histórico                                                       |
+| 0b          | Supabase e login (prontos); falta API REST com chave por agente, MCP por HTTP, importação do Obsidian, números |
+| 1           | WhatsApp dentro do Garden: receber, responder, tempo real, número próprio                                      |
+| 2           | IA SDR (Claude) respondendo quem escreve                                                                       |
+| 3           | Cadência automática com limites, horário útil, aprovação diária, saúde do número, SAIR                         |
+| 4           | Painel comercial com filtro de datas igual ao da Meta                                                          |
+| 5           | Ferramentas novas no MCP                                                                                       |
 
 ## Pendências do Nathan
 
-1. Criar o projeto Supabase (passo a passo na conversa) quando a fase 0b começar.
+1. Publicar na Vercel com as variáveis de ambiente. Supabase já criado e configurado.
 2. Arquivos do Obsidian: `Sobre a MIDIE.md`, `Pipeline.md`, `Métricas da agência.md`,
    `Preço e pacotes.md`.
 3. Decidir o WhatsApp 1 sem opt-in (seção acima).

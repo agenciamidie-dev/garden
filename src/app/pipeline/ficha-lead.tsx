@@ -4,10 +4,11 @@
  * Ficha do lead em gaveta lateral (tela cheia no celular): campos, botão
  * de WhatsApp, seletor "Mover para" e histórico de etapas.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, MessageCircle, X } from "lucide-react";
 import { ETAPAS, infoEtapa, type Etapa } from "@/lib/domain/etapas";
 import { linkWhatsApp, type Lead, type MudancaEtapa } from "@/lib/domain/leads";
+import { historicoDoLead } from "./actions";
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -27,12 +28,10 @@ const data = new Intl.DateTimeFormat("pt-BR", {
 
 export function FichaLead({
   lead,
-  historico,
   aoFechar,
   aoMover,
 }: {
   lead: Lead;
-  historico: MudancaEtapa[];
   aoFechar: () => void;
   aoMover: (para: Etapa) => void;
 }) {
@@ -41,6 +40,17 @@ export function FichaLead({
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [aoFechar]);
+
+  const [historico, setHistorico] = useState<MudancaEtapa[] | null>(null);
+
+  // relê o histórico quando a etapa muda (o gatilho do banco grava a linha)
+  useEffect(() => {
+    let vivo = true;
+    void historicoDoLead(lead.id).then((h) => vivo && setHistorico(h));
+    return () => {
+      vivo = false;
+    };
+  }, [lead.id, lead.etapaDesde]);
 
   const wa = linkWhatsApp(lead.whatsapp);
 
@@ -137,14 +147,24 @@ export function FichaLead({
 
           <section>
             <h3 className="mb-2 text-sm font-semibold">Histórico de etapas</h3>
-            {historico.length === 0 ? (
+            {historico === null ? (
+              <p className="text-faint text-sm">Carregando...</p>
+            ) : historico.length === 0 ? (
               <p className="text-faint text-sm">Nenhuma mudança registrada ainda.</p>
             ) : (
               <ol className="space-y-2">
                 {historico.map((h, i) => (
                   <li key={i} className="border-line border-l-2 pl-3 text-sm">
                     <p>
-                      {infoEtapa(h.de).nome} para <strong>{infoEtapa(h.para).nome}</strong>
+                      {h.de ? (
+                        <>
+                          {infoEtapa(h.de).nome} para <strong>{infoEtapa(h.para).nome}</strong>
+                        </>
+                      ) : (
+                        <>
+                          Entrou em <strong>{infoEtapa(h.para).nome}</strong>
+                        </>
+                      )}
                     </p>
                     <p className="text-faint text-xs">
                       {h.por ?? "Automático"} em {dataHora.format(new Date(h.em))}
