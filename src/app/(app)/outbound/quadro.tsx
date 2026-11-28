@@ -49,6 +49,7 @@ import { useLeadsAoVivo } from "@/lib/leads/use-leads-ao-vivo";
 import { moverLead } from "./actions";
 import { DialogoDescarte } from "./dialogo-descarte";
 import { FichaLead } from "./ficha-lead";
+import { NovoLeadManual } from "./novo-lead";
 
 const TEXTOS: Record<TipoQuadro, { titulo: string; vazio: string }> = {
   outbound: {
@@ -207,6 +208,12 @@ export function Quadro({
                 : `${visiveis.length} rede(s). Arraste os cartões entre as etapas.`}
           </p>
         </div>
+
+        {quadro === "comercial" ? (
+          <NovoLeadManual
+            aoCriar={(novo) => setLeads((cur) => [...cur.filter((l) => l.id !== novo.id), novo])}
+          />
+        ) : null}
 
         <select
           value={funil}

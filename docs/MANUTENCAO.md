@@ -123,6 +123,10 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   `{{primeiro_nome}}`, `{{rede}}`, `{{segmento}}`, `{{cidade}}`, `{{uf}}`, `{{unidades}}`), toque do
   lead (primeiro e-mail é o E-mail 1, os seguintes o E-mail 2), próximo da rotação (o ativo menos
   usado; empate fica com o mais antigo) e estatísticas.
+- `{{link_whatsapp}}`: link wa.me para o WhatsApp comercial (variável `WHATSAPP_COMERCIAL` na Vercel),
+  com a mensagem "Oi! Sou da {rede} e gostaria de gerar mais leads qualificados para minha empresa."
+- Se o modelo usa um dado que o lead não tem (unidades, segmento, cidade, UF, link), a rotação pula
+  para outro modelo (`dadosQueFaltam`). Decisor vazio não impede: o texto vira "Olá!".
 - `enviar_email` com `modelo: "rotacao"` (ou o id) preenche o texto do modelo com os dados do lead.
   Assunto e corpo próprios substituem o texto, mas o envio conta para o modelo.
 - O segundo e-mail leva o cartão de E-mail 1, WhatsApp 1 ou Ligação para E-mail 2.
@@ -130,6 +134,12 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   pelo Message-ID, ou o último enviado ao lead quando a ligação é pelo remetente).
 - Estatísticas (`estatisticas_modelos`, tela Configurações): enviados, respondidos, taxa, viraram
   lead (o lead está no Comercial) e pediram saída. Serviço em `src/lib/email/servico-modelos.ts`.
+
+## Lead cadastrado à mão
+
+Botão "Novo lead" no Comercial (`src/app/(app)/outbound/novo-lead.tsx`, ação `criarLeadManual`): para
+quem entrou em contato com a MIDIE. Entra direto em Novo lead, com a observação no histórico. Usa a
+mesma regra de não duplicar; se a rede já existir, mostra onde está e oferece trazer para Novo lead.
 
 ## Menu e telas
 

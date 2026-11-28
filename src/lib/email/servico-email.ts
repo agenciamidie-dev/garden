@@ -33,7 +33,7 @@ import { preencher, toqueDoLead, type Toque } from "@/lib/domain/modelos";
 import { linhaParaLead, mudancaParaLinha } from "@/lib/leads/mapa";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buscarTodas, emLotes } from "@/lib/supabase/paginar";
-import { configEmail, limiteDiario, type ConfigEmail } from "./config";
+import { configEmail, limiteDiario, whatsappComercial, type ConfigEmail } from "./config";
 import { escolherModelo } from "./servico-modelos";
 import {
   enviarPorSmtp,
@@ -233,11 +233,6 @@ export async function enviarEmail(
   let modeloId: string | null = null;
   let modeloNome: string | null = null;
   if (pedidoModelo) {
-    const m = await escolherModelo(pedidoModelo, toque);
-    if (!m.ok) return erro(409, m.erro);
-    modeloId = m.modelo.id;
-    modeloNome = m.modelo.nome;
-    toque = m.modelo.toque;
     const dados = {
       decisor: lead.decisor,
       rede: lead.rede,
@@ -245,7 +240,13 @@ export async function enviarEmail(
       cidade: lead.cidade,
       uf: lead.uf,
       unidades: lead.unidades,
+      whatsappComercial: whatsappComercial(),
     };
+    const m = await escolherModelo(pedidoModelo, toque, dados);
+    if (!m.ok) return erro(409, m.erro);
+    modeloId = m.modelo.id;
+    modeloNome = m.modelo.nome;
+    toque = m.modelo.toque;
     if (!assunto.trim()) assunto = preencher(m.modelo.assunto, dados);
     if (!corpo.trim()) corpo = preencher(m.modelo.corpo, dados);
     const erros = validarMensagem(assunto, corpo);

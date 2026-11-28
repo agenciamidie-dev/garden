@@ -3,7 +3,9 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  dadosQueFaltam,
   estatisticasDosModelos,
+  linkWhatsappComercial,
   preencher,
   proximoDaRotacao,
   toqueDoLead,
@@ -130,5 +132,53 @@ describe("estatisticasDosModelos", () => {
   });
   it("modelo sem envio não tem taxa", () => {
     expect(estatisticasDosModelos(["m"], [], [], new Set())[0]!.taxaResposta).toBeNull();
+  });
+});
+
+describe("link do WhatsApp comercial", () => {
+  it("monta o wa.me com o nome da rede na mensagem", () => {
+    expect(linkWhatsappComercial("+55 17 99254-8558", "Clínica da Cidade")).toBe(
+      "https://wa.me/5517992548558?text=" +
+        encodeURIComponent(
+          "Oi! Sou da Clínica da Cidade e gostaria de gerar mais leads qualificados para minha empresa.",
+        ),
+    );
+  });
+  it("sem número configurado não há link", () => {
+    expect(linkWhatsappComercial("", "Rede")).toBe("");
+    expect(linkWhatsappComercial(null, "Rede")).toBe("");
+  });
+  it("entra no texto do modelo pela variável", () => {
+    const t = preencher("Fale comigo: {{link_whatsapp}}", {
+      ...lead,
+      whatsappComercial: "5517992548558",
+    });
+    expect(t).toContain("https://wa.me/5517992548558?text=Oi!%20Sou%20da%20Rede%20Exemplo");
+  });
+});
+
+describe("dados que faltam", () => {
+  it("aponta o que o modelo usa e o lead não tem", () => {
+    const semDados = {
+      ...lead,
+      unidades: null,
+      segmento: null,
+      whatsappComercial: "5517992548558",
+    };
+    expect(
+      dadosQueFaltam(["A {{rede}} tem {{unidades}} unidades", "{{segmento}}"], semDados),
+    ).toEqual(["unidades", "segmento"]);
+  });
+  it("decisor vazio não impede (vira Olá!)", () => {
+    expect(
+      dadosQueFaltam(["Olá, {{primeiro_nome}}!"], {
+        ...lead,
+        decisor: null,
+        whatsappComercial: "x",
+      }),
+    ).toEqual([]);
+  });
+  it("link sem número configurado conta como faltando", () => {
+    expect(dadosQueFaltam(["{{link_whatsapp}}"], lead)).toEqual(["link_whatsapp"]);
   });
 });

@@ -4,6 +4,7 @@
  */
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { whatsappComercial } from "@/lib/email/config";
 import { estatisticasModelos, listarModelos } from "@/lib/email/servico-modelos";
 import { usuarioAtual } from "@/lib/supabase/server";
 import { ModelosEmail, type ModeloNaTela } from "./modelos-email";
@@ -48,7 +49,7 @@ export default async function ConfiguracoesPage() {
           E-mails
         </span>
       </nav>
-      <ModelosEmail modelos={naTela} />
+      <ModelosEmail modelos={naTela} whatsapp={whatsappComercial()} />
     </div>
   );
 }

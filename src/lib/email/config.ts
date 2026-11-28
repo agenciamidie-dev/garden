@@ -48,3 +48,9 @@ export function limiteDiario(): number {
   const n = Number(process.env.MAIL_DAILY_LIMIT ?? 10);
   return Number.isInteger(n) && n >= 0 ? n : 10;
 }
+
+/** WhatsApp comercial do Nathan (só dígitos, com 55), usado no {{link_whatsapp}}. */
+export function whatsappComercial(): string | null {
+  const d = (process.env.WHATSAPP_COMERCIAL ?? "").replace(/\D/g, "");
+  return d.length >= 12 ? d : null;
+}

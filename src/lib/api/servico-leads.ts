@@ -50,7 +50,15 @@ export async function leadExiste(site: unknown, nome: unknown): Promise<Resposta
   return ok({ existe: Boolean(lead), lead: lead ?? null });
 }
 
-export async function criarLead(entrada: unknown, agente: Agente): Promise<Resposta> {
+/**
+ * Cria o lead. Agentes criam na Lista (prospect); o cadastro manual de quem
+ * entrou em contato pede `etapaInicial: "novo_lead"`, direto no Comercial.
+ */
+export async function criarLead(
+  entrada: unknown,
+  agente: Agente,
+  etapaInicial: "lista" | "novo_lead" = "lista",
+): Promise<Resposta> {
   const v = validarCampos(entrada, true);
   if (!v.ok) return erro(400, "Dados inválidos.", { erros: v.erros });
 
@@ -62,7 +70,8 @@ export async function criarLead(entrada: unknown, agente: Agente): Promise<Respo
     .from("leads")
     .insert({
       ...v.linha,
-      etapa: "lista",
+      etapa: etapaInicial,
+      etapa_alterada_por: agente.nome,
       criado_por: agente.nome,
       fonte: v.linha.fonte ?? agente.nome,
     })

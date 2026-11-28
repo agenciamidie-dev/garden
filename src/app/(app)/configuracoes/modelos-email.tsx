@@ -45,7 +45,14 @@ const EXEMPLO = {
 
 type Formulario = { id: string | null; nome: string; toque: Toque; assunto: string; corpo: string };
 
-export function ModelosEmail({ modelos }: { modelos: ModeloNaTela[] }) {
+export function ModelosEmail({
+  modelos,
+  whatsapp,
+}: {
+  modelos: ModeloNaTela[];
+  /** WhatsApp comercial, para a prévia do {{link_whatsapp}} */
+  whatsapp: string | null;
+}) {
   const [form, setForm] = useState<Formulario | null>(null);
   const [aviso, setAviso] = useState<ResultadoModelo | null>(null);
   const [ocupado, iniciar] = useTransition();
@@ -211,6 +218,7 @@ export function ModelosEmail({ modelos }: { modelos: ModeloNaTela[] }) {
             )
           }
           erro={aviso && !aviso.ok ? aviso : null}
+          whatsapp={whatsapp}
         />
       ) : null}
     </div>
@@ -221,6 +229,7 @@ function FormularioModelo({
   form,
   ocupado,
   erro,
+  whatsapp,
   aoMudar,
   aoCancelar,
   aoSalvar,
@@ -228,6 +237,7 @@ function FormularioModelo({
   form: Formulario;
   ocupado: boolean;
   erro: ResultadoModelo | null;
+  whatsapp: string | null;
   aoMudar: (f: Formulario) => void;
   aoCancelar: () => void;
   aoSalvar: () => void;
@@ -305,9 +315,12 @@ function FormularioModelo({
           <div>
             <p className="text-muted mb-1 text-xs">Prévia com um lead de exemplo</p>
             <div className="bg-surface-2 rounded-lg p-3 text-sm">
-              <p className="font-semibold">{preencher(form.assunto, EXEMPLO) || "(sem assunto)"}</p>
+              <p className="font-semibold">
+                {preencher(form.assunto, { ...EXEMPLO, whatsappComercial: whatsapp }) ||
+                  "(sem assunto)"}
+              </p>
               <pre className="mt-2 font-sans whitespace-pre-wrap">
-                {preencher(form.corpo, EXEMPLO)}
+                {preencher(form.corpo, { ...EXEMPLO, whatsappComercial: whatsapp })}
                 {"\n\n"}
                 <span className="text-faint">{RODAPE_SAIR}</span>
               </pre>

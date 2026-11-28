@@ -18,6 +18,7 @@ export const VARIAVEIS = {
   cidade: "cidade da sede",
   uf: "UF da sede",
   unidades: "número de unidades",
+  link_whatsapp: "link do WhatsApp comercial, com o nome da rede na mensagem",
 } as const;
 
 export type Variavel = keyof typeof VARIAVEIS;
@@ -29,7 +30,43 @@ export type DadosDoLead = {
   cidade: string | null;
   uf: string | null;
   unidades: number | null;
+  /** número do WhatsApp comercial (só dígitos, com 55); sem ele não há link */
+  whatsappComercial?: string | null;
 };
+
+/** Mensagem que já vem escrita quando a pessoa clica no link do WhatsApp. */
+export function mensagemWhatsapp(rede: string): string {
+  return `Oi! Sou da ${rede.trim()} e gostaria de gerar mais leads qualificados para minha empresa.`;
+}
+
+/**
+ * Link wa.me para o WhatsApp comercial, com a mensagem pronta. O nome da
+ * rede vai na mensagem para o Nathan saber de qual lead é o "Oi!" que chegou.
+ */
+export function linkWhatsappComercial(numero: string | null | undefined, rede: string): string {
+  const digitos = (numero ?? "").replace(/\D/g, "");
+  if (digitos.length < 12) return "";
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(mensagemWhatsapp(rede))}`;
+}
+
+/**
+ * Variáveis que, vazias, quebram a frase ("já tem  unidades"). Faltando
+ * alguma no lead, a rotação pula o modelo. Decisor e primeiro nome ficam de
+ * fora: sem eles o texto vira "Olá!", que funciona.
+ */
+const OBRIGATORIAS = new Set<Variavel>(["segmento", "cidade", "uf", "unidades", "link_whatsapp"]);
+
+/** Variáveis obrigatórias que o modelo usa e o lead não tem. */
+export function dadosQueFaltam(textos: string[], lead: DadosDoLead): Variavel[] {
+  const faltam = new Set<Variavel>();
+  for (const t of textos) {
+    for (const m of t.matchAll(PADRAO)) {
+      const v = m[1] as Variavel;
+      if (OBRIGATORIAS.has(v) && !valor(v, lead)) faltam.add(v);
+    }
+  }
+  return [...faltam];
+}
 
 const PADRAO = /\{\{\s*([a-z_]+)\s*\}\}/g;
 
@@ -58,6 +95,8 @@ function valor(v: Variavel, l: DadosDoLead): string {
       return l.uf?.trim() ?? "";
     case "unidades":
       return l.unidades != null ? String(l.unidades) : "";
+    case "link_whatsapp":
+      return linkWhatsappComercial(l.whatsappComercial, l.rede);
   }
 }
 

@@ -8,11 +8,13 @@ import "server-only";
 import type { Resposta } from "@/lib/api/servico-leads";
 import { ETAPAS_DE_LEAD } from "@/lib/domain/dashboard";
 import {
+  dadosQueFaltam,
   estatisticasDosModelos,
   MAX_ATIVOS_POR_TOQUE,
   proximoDaRotacao,
   TOQUES,
   validarModelo,
+  type DadosDoLead,
   type EntradaModelo,
   type Toque,
 } from "@/lib/domain/modelos";
@@ -125,31 +127,50 @@ async function enviadosPorModelo(): Promise<Map<string, number>> {
 
 /**
  * Modelo para o envio: um id específico, ou "rotacao" (o ativo menos usado
- * do toque). Devolve o modelo ou o motivo de não ter.
+ * do toque). A rotação pula modelo que usa um dado que o lead não tem
+ * (unidades, segmento...), para nenhum e-mail sair com frase quebrada.
  */
 export async function escolherModelo(
   pedido: string,
   toque: Toque,
+  dados: DadosDoLead,
 ): Promise<{ ok: true; modelo: Modelo } | { ok: false; erro: string }> {
   const modelos = await listarModelos();
+  const faltam = (m: Modelo) => dadosQueFaltam([m.assunto, m.corpo], dados);
   if (pedido !== "rotacao") {
     const m = modelos.find((x) => x.id === pedido);
     if (!m) return { ok: false, erro: "Modelo não encontrado." };
     if (!m.ativo) return { ok: false, erro: `O modelo "${m.nome}" está desativado.` };
+    const f = faltam(m);
+    if (f.length) {
+      return {
+        ok: false,
+        erro: `O modelo "${m.nome}" usa dados que este lead não tem: ${f.join(", ")}.`,
+      };
+    }
     return { ok: true, modelo: m };
   }
+  const nomeToque = toque === "email_1" ? "E-mail 1" : "E-mail 2";
   const ativos = modelos.filter((m) => m.ativo && m.toque === toque);
   if (!ativos.length) {
     return {
       ok: false,
-      erro: `Não há modelo ativo para o ${toque === "email_1" ? "E-mail 1" : "E-mail 2"}. Crie um em Configurações, E-mails.`,
+      erro: `Não há modelo ativo para o ${nomeToque}. Crie um em Configurações, E-mails.`,
+    };
+  }
+  const servem = ativos.filter((m) => faltam(m).length === 0);
+  if (!servem.length) {
+    const tudo = [...new Set(ativos.flatMap(faltam))];
+    return {
+      ok: false,
+      erro: `Nenhum modelo ativo do ${nomeToque} serve para este lead: faltam ${tudo.join(", ")}. Complete a ficha do lead ou crie um modelo sem esses dados.`,
     };
   }
   const usos = await enviadosPorModelo();
   const id = proximoDaRotacao(
-    ativos.map((m) => ({ id: m.id, criadoEm: m.criado_em, enviados: usos.get(m.id) ?? 0 })),
+    servem.map((m) => ({ id: m.id, criadoEm: m.criado_em, enviados: usos.get(m.id) ?? 0 })),
   );
-  return { ok: true, modelo: ativos.find((m) => m.id === id)! };
+  return { ok: true, modelo: servem.find((m) => m.id === id)! };
 }
 
 /**
