@@ -7,20 +7,22 @@ linhas sem erro (use `buscarTodas`) e `.in()` com muitos ids estoura a URL (use 
 
 ## 1. O que existe
 
-| Parte                                 | Onde                                                                  |
-| ------------------------------------- | --------------------------------------------------------------------- |
-| Login e primeiro acesso               | `src/app/login/` (`actions.ts` tem a regra do primeiro acesso)        |
-| Exigir login em toda tela             | `middleware.ts` + `src/lib/supabase/middleware.ts`                    |
-| Tela do pipeline (kanban)             | `src/app/(app)/outbound/quadro.tsx`                                   |
-| Mover lead e ler histórico (servidor) | `src/app/(app)/outbound/actions.ts`                                   |
-| Janela de descarte                    | `src/app/(app)/outbound/dialogo-descarte.tsx`                         |
-| Ficha do lead (gaveta)                | `src/app/(app)/outbound/ficha-lead.tsx`                               |
-| Etapas, blocos e regras de mudança    | `src/lib/domain/etapas.ts` (com testes)                               |
-| Lead, aplicação da mudança, wa.me     | `src/lib/domain/leads.ts` (com testes)                                |
-| Regra de não duplicar                 | `src/lib/domain/duplicados.ts` (com testes) e índices únicos no banco |
-| Linha do banco para Lead              | `src/lib/leads/mapa.ts` (com testes)                                  |
-| Clientes do Supabase                  | `src/lib/supabase/` (`server.ts`, `admin.ts`, `paginar.ts`)           |
-| Banco (tabelas, gatilhos, RLS)        | `supabase/migrations/`                                                |
+| Parte                                 | Onde                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Login e primeiro acesso               | `src/app/login/` (`actions.ts` tem a regra do primeiro acesso)                              |
+| Exigir login em toda tela             | `middleware.ts` + `src/lib/supabase/middleware.ts`                                          |
+| Moldura (menu lateral + conteúdo)     | `src/components/moldura.tsx`, `src/components/menu-lateral.tsx`, `src/app/(app)/layout.tsx` |
+| Dashboard                             | `src/app/(app)/dashboard/` + `src/lib/domain/dashboard.ts` (com testes)                     |
+| Outbound (kanban)                     | `src/app/(app)/outbound/quadro.tsx`                                                         |
+| Mover lead e ler histórico (servidor) | `src/app/(app)/outbound/actions.ts`                                                         |
+| Janela de descarte                    | `src/app/(app)/outbound/dialogo-descarte.tsx`                                               |
+| Ficha do lead (gaveta)                | `src/app/(app)/outbound/ficha-lead.tsx`                                                     |
+| Etapas, blocos e regras de mudança    | `src/lib/domain/etapas.ts` (com testes)                                                     |
+| Lead, aplicação da mudança, wa.me     | `src/lib/domain/leads.ts` (com testes)                                                      |
+| Regra de não duplicar                 | `src/lib/domain/duplicados.ts` (com testes) e índices únicos no banco                       |
+| Linha do banco para Lead              | `src/lib/leads/mapa.ts` (com testes)                                                        |
+| Clientes do Supabase                  | `src/lib/supabase/` (`server.ts`, `admin.ts`, `paginar.ts`)                                 |
+| Banco (tabelas, gatilhos, RLS)        | `supabase/migrations/`                                                                      |
 
 ## 2. Banco de dados (Supabase)
 
