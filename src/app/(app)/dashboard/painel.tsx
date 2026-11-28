@@ -13,8 +13,11 @@ export type DadosDashboard = {
   saudacao: string;
   primeiroNome: string;
   hojeTexto: string;
+  /** redes que viraram lead hoje (demonstraram interesse) */
   leadsHoje: number;
   leadsMes: number;
+  /** prospects que entraram na Lista hoje (Frank) */
+  prospectsHoje: number;
   /** "novembro" */
   mes: string;
   funilMes: MonthFunnel;
@@ -42,11 +45,18 @@ export function PainelDashboard({ d }: { d: DadosDashboard }) {
         <div className="bg-brand text-brand-ink flex flex-col justify-between rounded-3xl p-6 lg:col-span-5">
           <div>
             <p className="text-base font-bold">Leads novos hoje</p>
+            <p className="text-xs opacity-80">Redes que demonstraram interesse</p>
             <p className="mt-2 text-6xl font-semibold tracking-tight tabular-nums">{d.leadsHoje}</p>
             <p className="mt-2 text-[15px]/relaxed font-semibold">
               {d.leadsMes} neste mês · {d.total30} nos últimos 30 dias
             </p>
           </div>
+          <p className="mt-4 text-sm opacity-90">
+            Prospecção de hoje:{" "}
+            <span className="font-semibold">
+              {d.prospectsHoje} {d.prospectsHoje === 1 ? "rede nova" : "redes novas"} na Lista
+            </span>
+          </p>
           <Link
             href="/outbound"
             className="bg-hero text-hero-ink mt-6 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-opacity hover:opacity-90"
@@ -59,7 +69,7 @@ export function PainelDashboard({ d }: { d: DadosDashboard }) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-sm font-semibold">Leads por dia</p>
-              <p className="text-hero-muted text-xs">Últimos 30 dias</p>
+              <p className="text-hero-muted text-xs">Redes que viraram lead, últimos 30 dias</p>
             </div>
             <div className="flex items-baseline gap-2">
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
@@ -104,9 +114,9 @@ export function PainelDashboard({ d }: { d: DadosDashboard }) {
  */
 function ResultadoDoMes({ mes, f }: { mes: string; f: MonthFunnel }) {
   const marcos = [
-    { nome: "Entraram", n: f.entraram, nota: "leads novos na Lista" },
+    { nome: "Prospects", n: f.entraram, nota: "entraram na Lista" },
     { nome: "Abordados", n: f.abordados, nota: "receberam o primeiro toque" },
-    { nome: "Reunião marcada", n: f.reuniao, nota: "aceitaram conversar" },
+    { nome: "Viraram lead", n: f.reuniao, nota: "demonstraram interesse" },
     { nome: "Proposta", n: f.proposta, nota: "receberam proposta" },
     { nome: "Fechados", n: f.fechados, nota: "viraram cliente" },
   ];
@@ -120,9 +130,9 @@ function ResultadoDoMes({ mes, f }: { mes: string; f: MonthFunnel }) {
           <p className="text-muted text-xs">Do dia 1º até agora</p>
         </div>
         <p className="text-muted text-sm">
-          Conversão em cliente{" "}
+          Leads que viraram cliente{" "}
           <span className="text-ink text-2xl font-semibold tabular-nums">
-            {rate(f.fechados, f.entraram) ?? 0}%
+            {rate(f.fechados, f.reuniao) ?? 0}%
           </span>
         </p>
       </div>

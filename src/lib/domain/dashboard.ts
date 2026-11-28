@@ -119,3 +119,30 @@ export function rate(parte: number, todo: number): number | null {
   if (todo === 0) return null;
   return Math.round((parte / todo) * 100);
 }
+
+/**
+ * Etapas em que a rede já é lead: demonstrou interesse (respondeu e marcou
+ * reunião). Quem está na Lista ou na cadência ainda é prospect: foi achado
+ * pelo Frank ou recebeu mensagem, mas não mostrou interesse.
+ */
+export const ETAPAS_DE_LEAD = new Set<Etapa>([
+  "reuniao_marcada",
+  "diagnostico_feito",
+  "proposta_enviada",
+  "negociacao",
+  "fechado",
+]);
+
+/**
+ * Quando cada rede virou lead pela primeira vez (primeira entrada numa
+ * etapa de lead no histórico). Quem sai e volta não vira lead de novo.
+ */
+export function viraramLead(movimentos: { lead_id: string; para: string; em: string }[]): string[] {
+  const primeira = new Map<string, string>();
+  for (const m of movimentos) {
+    if (!ETAPAS_DE_LEAD.has(m.para as Etapa)) continue;
+    const atual = primeira.get(m.lead_id);
+    if (!atual || m.em < atual) primeira.set(m.lead_id, m.em);
+  }
+  return [...primeira.values()];
+}

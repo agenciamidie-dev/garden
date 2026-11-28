@@ -10,6 +10,7 @@ import {
   monthStartIso,
   percentChange,
   rate,
+  viraramLead,
 } from "./dashboard";
 
 describe("saudação pela hora de Brasília", () => {
@@ -81,5 +82,20 @@ describe("resultado do mês", () => {
   it("porcentagem sem base é null", () => {
     expect(rate(1, 0)).toBeNull();
     expect(rate(1, 3)).toBe(33);
+  });
+});
+
+describe("viraram lead", () => {
+  it("conta a primeira vez que a rede mostrou interesse, uma vez só", () => {
+    const datas = viraramLead([
+      { lead_id: "a", para: "email_1", em: "2026-11-01T10:00:00Z" },
+      { lead_id: "a", para: "reuniao_marcada", em: "2026-11-05T10:00:00Z" },
+      { lead_id: "a", para: "proposta_enviada", em: "2026-11-09T10:00:00Z" },
+      { lead_id: "b", para: "fechado", em: "2026-11-07T10:00:00Z" },
+      { lead_id: "b", para: "reuniao_marcada", em: "2026-11-06T10:00:00Z" },
+      { lead_id: "c", para: "lista", em: "2026-11-02T10:00:00Z" },
+      { lead_id: "d", para: "descartado", em: "2026-11-03T10:00:00Z" },
+    ]);
+    expect(datas.sort()).toEqual(["2026-11-05T10:00:00Z", "2026-11-06T10:00:00Z"]);
   });
 });

@@ -174,10 +174,10 @@ export function Quadro({
           <h1 className="text-xl font-semibold tracking-tight">Outbound</h1>
           <p className="text-muted text-sm">
             {busca.trim()
-              ? `${visiveis.length} lead(s) encontrados`
+              ? `${visiveis.length} rede(s) encontradas`
               : visiveis.length === 0
-                ? "Nenhum lead ainda. Os leads do Frank aparecem aqui."
-                : `${visiveis.length} lead(s). Arraste os cartões entre as etapas.`}
+                ? "Nenhuma rede ainda. As redes que o Frank encontrar aparecem aqui."
+                : `${visiveis.length} rede(s). Arraste os cartões entre as etapas.`}
           </p>
         </div>
 

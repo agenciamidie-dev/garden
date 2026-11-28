@@ -100,9 +100,12 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   já exige login pelo layout.
 - `/` leva ao Dashboard; `/pipeline` (endereço antigo) leva ao Outbound.
 - Tema claro/escuro: botão no menu, salvo no navegador (`garden:tema`); sem escolha, segue o aparelho.
-- Dashboard: leads novos hoje, leads por dia (30 dias, comparando com os 30 anteriores), resultado do
-  mês pelo histórico de etapas (Entraram, Abordados, Reunião marcada, Proposta, Fechados) e quantos
-  leads há em cada etapa agora.
+- **Prospect x lead (decisão do Nathan):** quem está na Lista ou na cadência é prospect (não
+  demonstrou interesse). Só vira **lead** quem chega a Reunião marcada ou além (`ETAPAS_DE_LEAD`,
+  `viraramLead` em `src/lib/domain/dashboard.ts`). Conta a primeira vez de cada rede.
+- Dashboard: leads novos hoje, no mês e em 30 dias (com o gráfico e a comparação com os 30 dias
+  anteriores), redes novas na Lista hoje, resultado do mês (Prospects, Abordados, Viraram lead,
+  Proposta, Fechados; conversão = fechados sobre leads) e quantas redes há em cada etapa agora.
 
 ## Identidade visual
 

@@ -10,6 +10,8 @@ import {
   monthFunnel,
   monthStartIso,
   percentChange,
+  ETAPAS_DE_LEAD,
+  viraramLead,
 } from "@/lib/domain/dashboard";
 import { buscarTodas } from "@/lib/supabase/paginar";
 import { usuarioAtual } from "@/lib/supabase/server";
@@ -31,7 +33,7 @@ export default async function DashboardPage() {
   const inicioMes = monthStartIso(agora);
 
   // buscarTodas: o Supabase devolve no máximo mil linhas por consulta.
-  const [etapas, recentes, movimentosMes] = await Promise.all([
+  const [etapas, recentes, movimentosMes, entradasDeLead] = await Promise.all([
     buscarTodas<{ etapa: string }>((de, ate) =>
       sb.from("leads").select("etapa").order("id").range(de, ate),
     ),
@@ -52,15 +54,31 @@ export default async function DashboardPage() {
         .order("id")
         .range(de, ate),
     ),
+    // todo o histórico de entradas em etapa de lead: a primeira vez de cada
+    // rede pode ser antiga, e quem volta não conta de novo
+    buscarTodas<{ lead_id: string; para: string; em: string }>((de, ate) =>
+      sb
+        .from("lead_etapas_historico")
+        .select("lead_id, para, em")
+        .in("para", [...ETAPAS_DE_LEAD])
+        .order("id")
+        .range(de, ate),
+    ),
   ]);
 
   const hoje = dayKey(agora);
   const corte30 = agora.getTime() - 30 * DIA_MS;
-  const ultimos30 = recentes.filter((r) => new Date(r.criado_em).getTime() >= corte30);
-  const anteriores30 = recentes.length - ultimos30.length;
-  const entraramMes = recentes.filter(
-    (r) => r.criado_em >= new Date(inicioMes).toISOString(),
-  ).length;
+  const corte60 = agora.getTime() - 60 * DIA_MS;
+  const inicioMesMs = new Date(inicioMes).getTime();
+  const ms = (iso: string) => new Date(iso).getTime();
+
+  // Lead = rede que demonstrou interesse (chegou a Reunião marcada ou além).
+  // Quem está na Lista ou na cadência é prospect.
+  const datasLead = viraramLead(entradasDeLead);
+  const leads30 = datasLead.filter((d) => ms(d) >= corte30);
+  const leadsAnteriores30 = datasLead.filter((d) => ms(d) >= corte60 && ms(d) < corte30).length;
+
+  const prospectsMes = recentes.filter((r) => ms(r.criado_em) >= inicioMesMs).length;
 
   const porEtapa: Record<string, number> = {};
   for (const l of etapas) porEtapa[l.etapa] = (porEtapa[l.etapa] ?? 0) + 1;
@@ -77,17 +95,14 @@ export default async function DashboardPage() {
     saudacao: greeting(agora),
     primeiroNome: u.nome.split(" ")[0] ?? u.nome,
     hojeTexto: hojeTexto.charAt(0).toUpperCase() + hojeTexto.slice(1),
-    leadsHoje: recentes.filter((r) => dayKey(new Date(r.criado_em)) === hoje).length,
-    leadsMes: entraramMes,
+    leadsHoje: datasLead.filter((d) => dayKey(new Date(d)) === hoje).length,
+    leadsMes: datasLead.filter((d) => ms(d) >= inicioMesMs).length,
+    prospectsHoje: recentes.filter((r) => dayKey(new Date(r.criado_em)) === hoje).length,
     mes,
-    funilMes: monthFunnel(entraramMes, movimentosMes),
-    ultimos30: dailyCounts(
-      ultimos30.map((r) => r.criado_em),
-      30,
-      agora,
-    ),
-    total30: ultimos30.length,
-    variacao30: percentChange(ultimos30.length, anteriores30),
+    funilMes: monthFunnel(prospectsMes, movimentosMes),
+    ultimos30: dailyCounts(leads30, 30, agora),
+    total30: leads30.length,
+    variacao30: percentChange(leads30.length, leadsAnteriores30),
     porEtapa,
   };
 
