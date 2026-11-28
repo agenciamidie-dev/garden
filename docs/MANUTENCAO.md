@@ -11,10 +11,10 @@ linhas sem erro (use `buscarTodas`) e `.in()` com muitos ids estoura a URL (use 
 | ------------------------------------- | --------------------------------------------------------------------- |
 | Login e primeiro acesso               | `src/app/login/` (`actions.ts` tem a regra do primeiro acesso)        |
 | Exigir login em toda tela             | `middleware.ts` + `src/lib/supabase/middleware.ts`                    |
-| Tela do pipeline (kanban)             | `src/app/pipeline/quadro.tsx`                                         |
-| Mover lead e ler histórico (servidor) | `src/app/pipeline/actions.ts`                                         |
-| Janela de descarte                    | `src/app/pipeline/dialogo-descarte.tsx`                               |
-| Ficha do lead (gaveta)                | `src/app/pipeline/ficha-lead.tsx`                                     |
+| Tela do pipeline (kanban)             | `src/app/(app)/outbound/quadro.tsx`                                   |
+| Mover lead e ler histórico (servidor) | `src/app/(app)/outbound/actions.ts`                                   |
+| Janela de descarte                    | `src/app/(app)/outbound/dialogo-descarte.tsx`                         |
+| Ficha do lead (gaveta)                | `src/app/(app)/outbound/ficha-lead.tsx`                               |
 | Etapas, blocos e regras de mudança    | `src/lib/domain/etapas.ts` (com testes)                               |
 | Lead, aplicação da mudança, wa.me     | `src/lib/domain/leads.ts` (com testes)                                |
 | Regra de não duplicar                 | `src/lib/domain/duplicados.ts` (com testes) e índices únicos no banco |
@@ -59,6 +59,17 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 
 **Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
+
+## Menu e telas
+
+- Menu lateral (igual ao MIDIE360): Dashboard (`/dashboard`) e Outbound (`/outbound`). Para pôr um
+  item novo, mexa em `ITENS` (`src/components/menu-lateral.tsx`). Toda tela dentro de `src/app/(app)/`
+  já exige login pelo layout.
+- `/` leva ao Dashboard; `/pipeline` (endereço antigo) leva ao Outbound.
+- Tema claro/escuro: botão no menu, salvo no navegador (`garden:tema`); sem escolha, segue o aparelho.
+- Dashboard: leads novos hoje, leads por dia (30 dias, comparando com os 30 anteriores), resultado do
+  mês pelo histórico de etapas (Entraram, Abordados, Reunião marcada, Proposta, Fechados) e quantos
+  leads há em cada etapa agora.
 
 ## Identidade visual
 

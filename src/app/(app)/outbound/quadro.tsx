@@ -26,9 +26,8 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
-import { LogOut, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Logo } from "@/components/logo";
 import {
   ETAPAS,
   NOMES_BLOCO,
@@ -152,12 +151,10 @@ export function Quadro({
   const leadAberto = aberto ? leads.find((l) => l.id === aberto) : null;
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-full flex-col">
       <header className="border-line bg-surface flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-6">
-        <Logo className="text-ink" />
-        <span className="bg-line hidden h-6 w-px sm:block" aria-hidden="true" />
         <div className="mr-auto">
-          <h1 className="text-xl font-semibold tracking-tight">Pipeline</h1>
+          <h1 className="text-xl font-semibold tracking-tight">Outbound</h1>
           <p className="text-muted text-sm">
             {busca.trim()
               ? `${visiveis.length} lead(s) encontrados`
@@ -200,16 +197,6 @@ export function Quadro({
             </button>
           ) : null}
         </div>
-
-        <form action="/sair" method="post">
-          <button
-            className="text-muted hover:text-ink flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm"
-            title={`Sair (${usuario})`}
-          >
-            <LogOut className="size-4" />
-            <span className="hidden sm:inline">Sair</span>
-          </button>
-        </form>
       </header>
 
       {erro ? (

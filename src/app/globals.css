@@ -8,6 +8,10 @@
  */
 @import "tailwindcss";
 
+/* Modo escuro por classe (.dark na <html>), escolhido no botão do menu. Sem
+   escolha, segue o aparelho (script no layout raiz). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --ground: #f4f7f6;
   --surface: #ffffff;
@@ -23,26 +27,42 @@
   --marca: #24af4c;
   --marca-fundo: #0d1e25;
   --marca-texto: #dcebe5;
+  /* menu lateral e cartão escuro do Dashboard: fundo da marca */
+  --nav: #0d1e25;
+  --nav-ink: #ffffff;
+  --nav-muted: #a3b8b1;
+  --nav-hover: #183039;
+  --hero: #0d1e25;
+  --hero-ink: #ffffff;
+  --hero-muted: #a3b8b1;
+  /* item ativo do menu e destaques: verde da marca, texto escuro (6,0) */
+  --accent: #24af4c;
+  --accent-ink: #0d1e25;
+  /* cartão verde do Dashboard: verde escurecido, texto branco (5,0) */
+  --brand: #178035;
+  --brand-ink: #ffffff;
   --danger: #b42318;
   --danger-soft: #fdecea;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #0d1e25;
-    --surface: #13272f;
-    --surface-2: #183039;
-    --line: #23404a;
-    --ink: #dcebe5;
-    --muted: #a3b8b1;
-    --faint: #7b918a;
-    --primary: #24af4c;
-    --primary-hover: #3bc262;
-    --primary-ink: #0d1e25;
-    --primary-soft: #16392a;
-    --danger: #f18b82;
-    --danger-soft: #3a1d1a;
-  }
+.dark {
+  --ground: #0d1e25;
+  --surface: #13272f;
+  --surface-2: #183039;
+  --line: #23404a;
+  --ink: #dcebe5;
+  --muted: #a3b8b1;
+  --faint: #7b918a;
+  --primary: #24af4c;
+  --primary-hover: #3bc262;
+  --primary-ink: #0d1e25;
+  --primary-soft: #16392a;
+  --danger: #f18b82;
+  --danger-soft: #3a1d1a;
+  /* no escuro, menu e cartão escuro um tom abaixo do fundo, para separar */
+  --nav: #081419;
+  --nav-hover: #13272f;
+  --hero: #081419;
 }
 
 @theme inline {
@@ -62,6 +82,17 @@
   --color-marca: var(--marca);
   --color-marca-fundo: var(--marca-fundo);
   --color-marca-texto: var(--marca-texto);
+  --color-nav: var(--nav);
+  --color-nav-ink: var(--nav-ink);
+  --color-nav-muted: var(--nav-muted);
+  --color-nav-hover: var(--nav-hover);
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
 }
 
 body {
