@@ -2,39 +2,44 @@
  * Estilos globais do Garden: Tailwind e os tokens de cor.
  * Cada token é uma variável CSS redefinida no modo escuro, e o `@theme inline`
  * mantém a referência, então `bg-surface` troca sozinho sem `dark:` nas telas.
- * Cores provisórias até o design system da MIDIE entrar.
+ * Cores da identidade do Garden: verde #24AF4C e fundo #0D1E25. O verde
+ * puro dá contraste 2,9 com texto branco; por isso botão no modo claro usa
+ * o verde escurecido #178035 (5,0). No modo escuro o verde puro vale (6,0).
  */
 @import "tailwindcss";
 
 :root {
-  --ground: #f5f7f4;
+  --ground: #f4f7f6;
   --surface: #ffffff;
-  --surface-2: #eef2ec;
-  --line: #dde4da;
-  --ink: #1f2a1f;
-  --muted: #536053;
-  --faint: #7a857a;
-  --primary: #2f6b3a;
-  --primary-hover: #25562e;
+  --surface-2: #ebf1ef;
+  --line: #d8e2df;
+  --ink: #0d1e25;
+  --muted: #4b5f5a;
+  --faint: #6f8580;
+  --primary: #178035;
+  --primary-hover: #126a2b;
   --primary-ink: #ffffff;
-  --primary-soft: #e4f0e4;
+  --primary-soft: #e3f4e7;
+  --marca: #24af4c;
+  --marca-fundo: #0d1e25;
+  --marca-texto: #dcebe5;
   --danger: #b42318;
   --danger-soft: #fdecea;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #111611;
-    --surface: #182018;
-    --surface-2: #1f291f;
-    --line: #2c382c;
-    --ink: #e9efe7;
-    --muted: #a7b3a5;
-    --faint: #7f8b7d;
-    --primary: #7fc28a;
-    --primary-hover: #97d0a0;
-    --primary-ink: #0f1a10;
-    --primary-soft: #223524;
+    --ground: #0d1e25;
+    --surface: #13272f;
+    --surface-2: #183039;
+    --line: #23404a;
+    --ink: #dcebe5;
+    --muted: #a3b8b1;
+    --faint: #7b918a;
+    --primary: #24af4c;
+    --primary-hover: #3bc262;
+    --primary-ink: #0d1e25;
+    --primary-soft: #16392a;
     --danger: #f18b82;
     --danger-soft: #3a1d1a;
   }
@@ -54,6 +59,9 @@
   --color-primary-soft: var(--primary-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-marca: var(--marca);
+  --color-marca-fundo: var(--marca-fundo);
+  --color-marca-texto: var(--marca-texto);
 }
 
 body {

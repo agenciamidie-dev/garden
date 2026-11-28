@@ -28,6 +28,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { LogOut, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/logo";
 import {
   ETAPAS,
   NOMES_BLOCO,
@@ -153,6 +154,8 @@ export function Quadro({
   return (
     <div className="flex h-dvh flex-col">
       <header className="border-line bg-surface flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:px-6">
+        <Logo className="text-ink" />
+        <span className="bg-line hidden h-6 w-px sm:block" aria-hidden="true" />
         <div className="mr-auto">
           <h1 className="text-xl font-semibold tracking-tight">Pipeline</h1>
           <p className="text-muted text-sm">

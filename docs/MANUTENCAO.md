@@ -60,6 +60,14 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 **Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
 
+## Identidade visual
+
+- Logo: `src/components/logo.tsx` (`Marca` é o símbolo do G, `Logo` é símbolo + nome). O símbolo
+  foi redesenhado em vetor a partir da imagem da marca. O mesmo desenho está em `src/app/icon.svg`
+  (ícone da aba) e em `src/app/apple-icon.png` (ícone na tela inicial do celular).
+- Cores em `src/app/globals.css`: verde `#24AF4C` (marca), fundo `#0D1E25`. Botão no modo claro
+  usa o verde escurecido `#178035` para o texto branco ter contraste.
+
 ## Publicação
 
 - Endereço: `https://garden.agenciamidie.com` (projeto `garden` na Vercel, conta `agenciamidie-dev`).
