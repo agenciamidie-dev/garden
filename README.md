@@ -13,6 +13,73 @@ acompanha e mexe pela tela.
 O plano completo está em [`docs/PLANO.md`](docs/PLANO.md). O mapa do código e as regras de
 manutenção estão em [`docs/MANUTENCAO.md`](docs/MANUTENCAO.md).
 
+## API e MCP para os agentes
+
+Cada agente tem uma chave própria (`gdn_...`). O banco guarda só o hash; a chave aparece uma vez,
+na criação. Endereço: `https://garden.agenciamidie.com`.
+
+Autenticação: cabeçalho `Authorization: Bearer gdn_...` (ou `x-api-key: gdn_...`).
+
+Campos do lead (snake_case): `rede` (obrigatório ao criar), `segmento`, `cidade`, `uf`, `unidades`,
+`investimento_franqueado`, `anuncia_franquia`, `link_anuncio`, `site`, `pagina_franquia`, `whatsapp`,
+`email_expansao`, `decisor`, `cargo`, `nota` (0 a 100), `motivo_nota`, `fonte`, `funil`,
+`proximo_passo`, `proximo_passo_em`.
+
+Etapas: `lista`, `email_1`, `whatsapp_1`, `ligacao`, `email_2`, `whatsapp_2`, `reuniao_marcada`,
+`diagnostico_feito`, `proposta_enviada`, `negociacao`, `fechado`, `descartado`.
+
+### API REST
+
+```bash
+# criar lead (entra em Lista). Mesmo domínio ou mesmo nome de rede: devolve o existente com "duplicado": true
+curl -X POST https://garden.agenciamidie.com/api/leads \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "Content-Type: application/json" \
+  -d '{"rede":"Rede Exemplo","site":"https://redeexemplo.com.br","uf":"SP","nota":85}'
+
+# listar por etapa e funil
+curl "https://garden.agenciamidie.com/api/leads?etapa=lista&funil=prospeccao&limite=10" \
+  -H "Authorization: Bearer $GARDEN_CHAVE"
+
+# já existe?
+curl "https://garden.agenciamidie.com/api/leads/existe?site=redeexemplo.com.br&nome=Rede%20Exemplo" \
+  -H "Authorization: Bearer $GARDEN_CHAVE"
+
+# atualizar campos e/ou mudar etapa (descartado exige motivo_descarte)
+curl -X PATCH https://garden.agenciamidie.com/api/leads/ID_DO_LEAD \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "Content-Type: application/json" \
+  -d '{"etapa":"email_1","proximo_passo":"Mandar WhatsApp 1"}'
+
+# registrar atividade (email_enviado, email_recebido, whatsapp_enviado, whatsapp_recebido, ligacao, nota, automatico)
+curl -X POST https://garden.agenciamidie.com/api/leads/ID_DO_LEAD/atividades \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "Content-Type: application/json" \
+  -d '{"tipo":"email_enviado","texto":"Primeiro e-mail da cadência"}'
+```
+
+Respostas de erro vêm em `{"erro": "...", "erros": [...]}` com status 400, 401, 404 ou 409.
+
+### MCP
+
+Ferramentas: `criar_lead`, `buscar_leads`, `lead_existe`, `atualizar_lead`, `mover_etapa`,
+`registrar_atividade`.
+
+Claude Code:
+
+```bash
+claude mcp add --transport http garden https://garden.agenciamidie.com/api/mcp --header "Authorization: Bearer gdn_SUA_CHAVE"
+```
+
+Claude Desktop (Configurações, Conectores, Adicionar conector personalizado), que não deixa pôr
+cabeçalho: use a chave no endereço, `https://garden.agenciamidie.com/api/mcp?chave=gdn_SUA_CHAVE`.
+
+Exemplo de uso na conversa: "use lead_existe para conferir a rede X e, se não existir, criar_lead
+com os dados da ficha".
+
+### Criar ou desligar a chave de um agente
+
+Ainda sem tela: pelo SQL do Supabase. Gere uma chave `gdn_` + 40 caracteres aleatórios, grave só o
+hash SHA-256 em `agentes (nome, chave_hash)` e entregue a chave ao agente. Para desligar:
+`update agentes set ativo = false where nome = '...'`.
+
 ## Rodar
 
 ```bash

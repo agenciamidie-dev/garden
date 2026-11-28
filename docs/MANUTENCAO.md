@@ -62,6 +62,19 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 **Ambiente de nuvem do Claude:** o Node daqui só alcança o Supabase pelo proxy. Rode com
 `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt pnpm dev`. Na Vercel não precisa.
 
+## API e MCP dos agentes
+
+- Rotas em `src/app/api/leads/` (REST) e `src/app/api/mcp/route.ts` (MCP por HTTP, JSON-RPC feito à
+  mão, sem estado). As duas chamam `src/lib/api/servico-leads.ts`: a regra é uma só.
+- Validação do que o agente manda: `src/lib/domain/entrada-lead.ts` (com testes). Campo desconhecido
+  vira erro, para o agente não achar que gravou algo ignorado.
+- Chaves: `src/lib/api/agentes.ts`. Só o hash SHA-256 fica no banco (`agentes.chave_hash`).
+  `?chave=` no endereço existe só para o Claude Desktop, que não deixa configurar cabeçalho.
+- Não duplicar: o serviço procura antes (para devolver o existente com `duplicado: true`) e o índice
+  único do banco segura duas gravações ao mesmo tempo (erro 23505 vira `duplicado: true`).
+- O `middleware.ts` não passa por `/api/`: lá quem protege é a chave do agente.
+- Agentes cadastrados: Frank.
+
 ## Menu e telas
 
 - Menu lateral (igual ao MIDIE360): Dashboard (`/dashboard`) e Outbound (`/outbound`). Para pôr um
