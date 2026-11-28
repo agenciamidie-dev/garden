@@ -2,7 +2,7 @@
  * Testes da aplicação de mudança de etapa e dos utilitários do lead.
  */
 import { describe, expect, it } from "vitest";
-import { aplicarMudanca, linkWhatsApp, tempoDesde, type Lead } from "./leads";
+import { aplicarMudanca, linkWhatsApp, resumoLocal, tempoDesde, type Lead } from "./leads";
 
 const base: Lead = {
   id: "1",
@@ -115,5 +115,13 @@ describe("tempoDesde", () => {
     expect(tempoDesde("2026-11-28T10:00:00.000Z", agora)).toBe("há 5 h");
     expect(tempoDesde("2026-11-27T10:00:00.000Z", agora)).toBe("há 1 dia");
     expect(tempoDesde("2026-11-20T10:00:00.000Z", agora)).toBe("há 8 dias");
+  });
+});
+
+describe("resumoLocal", () => {
+  it("pula o que estiver vazio", () => {
+    expect(resumoLocal({ segmento: "Saúde", cidade: "", uf: "SP" })).toBe("Saúde · SP");
+    expect(resumoLocal({ segmento: "", cidade: "Recife", uf: "PE" })).toBe("Recife/PE");
+    expect(resumoLocal({ segmento: "", cidade: "", uf: "" })).toBe("");
   });
 });

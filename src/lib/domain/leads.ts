@@ -123,3 +123,9 @@ export function tempoDesde(iso: string, agora: Date = new Date()): string {
   const d = Math.floor(h / 24);
   return d === 1 ? "há 1 dia" : `há ${d} dias`;
 }
+
+/** "Alimentação · Recife/PE", pulando o que estiver vazio (o agente nem sempre acha tudo). */
+export function resumoLocal(lead: Pick<Lead, "segmento" | "cidade" | "uf">): string {
+  const local = [lead.cidade, lead.uf].filter(Boolean).join("/");
+  return [lead.segmento, local].filter(Boolean).join(" · ");
+}

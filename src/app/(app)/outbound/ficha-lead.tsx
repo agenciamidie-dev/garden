@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, MessageCircle, X } from "lucide-react";
 import { ETAPAS, infoEtapa, type Etapa } from "@/lib/domain/etapas";
-import { linkWhatsApp, type Lead, type MudancaEtapa } from "@/lib/domain/leads";
+import { linkWhatsApp, resumoLocal, type Lead, type MudancaEtapa } from "@/lib/domain/leads";
 import { historicoDoLead } from "./actions";
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", {
@@ -66,9 +66,7 @@ export function FichaLead({
         <div className="border-line flex items-start gap-3 border-b p-5">
           <div className="mr-auto">
             <h2 className="text-lg font-semibold">{lead.rede}</h2>
-            <p className="text-muted text-sm">
-              {lead.segmento} · {lead.cidade}/{lead.uf}
-            </p>
+            <p className="text-muted text-sm">{resumoLocal(lead)}</p>
           </div>
           <button
             type="button"

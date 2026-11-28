@@ -38,7 +38,7 @@ import {
   type Etapa,
   type PedidoDeMudanca,
 } from "@/lib/domain/etapas";
-import { aplicarMudanca, tempoDesde, type Lead } from "@/lib/domain/leads";
+import { aplicarMudanca, resumoLocal, tempoDesde, type Lead } from "@/lib/domain/leads";
 import { useRouter } from "next/navigation";
 import { useLeadsAoVivo } from "@/lib/leads/use-leads-ao-vivo";
 import { moverLead } from "./actions";
@@ -239,7 +239,8 @@ export function Quadro({
           setTimeout(() => (acabouDeArrastar.current = false), 0);
         }}
       >
-        <div className="flex flex-1 snap-x gap-5 overflow-x-auto px-4 py-4 sm:px-6">
+        {/* scroll-px: sem ele, o encaixe da rolagem (snap) grudava a primeira coluna no menu */}
+        <div className="flex flex-1 snap-x scroll-px-4 gap-5 overflow-x-auto px-4 py-4 sm:scroll-px-6 sm:px-6">
           {blocos.map(({ bloco, etapas }) => (
             <section key={bloco} className="flex shrink-0 flex-col">
               <h2 className="text-faint mb-2 px-1 text-[11px] font-semibold tracking-wider uppercase">
@@ -400,8 +401,9 @@ function Cartao({ lead, flutuando = false }: { lead: Lead; flutuando?: boolean }
         ) : null}
       </div>
       <p className="text-muted mt-1 text-[13px]">
-        {lead.segmento} · {lead.cidade}/{lead.uf}
-        {lead.unidades ? ` · ${lead.unidades} un.` : ""}
+        {[resumoLocal(lead), lead.unidades ? `${lead.unidades} un.` : ""]
+          .filter(Boolean)
+          .join(" · ")}
       </p>
       {lead.decisor ? (
         <p className="mt-1 text-[13px]">
