@@ -78,6 +78,33 @@ cabeçalho: use a chave no endereço,
 Exemplo de uso na conversa: "use lead_existe para conferir a rede X e, se não existir, criar_lead
 com os dados da ficha".
 
+### E-mail (caixa contato@agenciamidie.com, Titan)
+
+Ferramentas do MCP: `enviar_email`, `aprovar_rascunhos`, `ler_respostas`, `status_email`.
+
+```bash
+# enviar (ou "modo":"rascunho" para o Nathan aprovar na tela E-mails)
+curl -X POST https://garden.agenciamidie.com/api/leads/ID_DO_LEAD/emails \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "x-agente: Justin" -H "Content-Type: application/json" \
+  -d '{"assunto":"Expansão da Rede X","corpo":"Olá, ...","modo":"enviar"}'
+
+# aprovar rascunhos (lista de ids ou "todos")
+curl -X POST https://garden.agenciamidie.com/api/emails/aprovar \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "Content-Type: application/json" -d '{"ids":"todos"}'
+
+# ler respostas (desde é opcional; padrão: últimos 7 dias)
+curl -X POST https://garden.agenciamidie.com/api/emails/ler \
+  -H "Authorization: Bearer $GARDEN_CHAVE" -H "Content-Type: application/json" -d '{"desde":"2026-11-28"}'
+
+# quantos envios restam hoje e se SMTP/IMAP funcionam
+curl https://garden.agenciamidie.com/api/emails/status -H "Authorization: Bearer $GARDEN_CHAVE"
+```
+
+Regras: destinatário é o `email_expansao` do lead; recusa lead sem e-mail, "não contatar" ou
+descartado; limite diário (`MAIL_DAILY_LIMIT`, horário de Brasília); texto simples com rodapé "responda
+SAIR" e cabeçalho `List-Unsubscribe`; lead na Lista vai para E-mail 1 no primeiro envio. Resposta pedindo
+para sair marca "não contatar" e move para Descartado.
+
 ### Criar ou desligar uma chave
 
 Ainda sem tela: pelo SQL do Supabase. Gere uma chave `gdn_` + 40 caracteres aleatórios, grave só o

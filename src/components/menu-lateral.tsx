@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   LogOut,
+  Mail,
   PanelLeftClose,
   PanelLeftOpen,
   Send,
@@ -24,6 +25,7 @@ import { Logo, Marca } from "./logo";
 const ITENS: { href: string; nome: string; icone: LucideIcon }[] = [
   { href: "/dashboard", nome: "Dashboard", icone: LayoutDashboard },
   { href: "/outbound", nome: "Outbound", icone: Send },
+  { href: "/emails", nome: "E-mails", icone: Mail },
 ];
 
 const CHAVE_RECOLHIDO = "garden:menu-recolhido";

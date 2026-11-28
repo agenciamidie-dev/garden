@@ -93,6 +93,25 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
   próprio nome em `?agente=` ou `x-agente` (`lerApelido`), e esse nome vai para o histórico.
   Trocar a chave desliga todos os agentes de uma vez; todos têm as mesmas permissões.
 
+## E-mail (Titan)
+
+- Caixa `contato@agenciamidie.com`. Variáveis na Vercel: `SMTP_HOST`, `SMTP_PORT`, `IMAP_HOST`,
+  `IMAP_PORT`, `MAIL_USER`, `MAIL_FROM_NAME`, `MAIL_DAILY_LIMIT` e `MAIL_PASS` (segredo, posto pelo Nathan).
+- Regras sem rede em `src/lib/domain/email.ts` (com testes): destino do lead, limite no dia de Brasília,
+  rodapé, pedido para sair (ignora o texto citado) e ligação da resposta ao lead (In-Reply-To,
+  References, remetente; remetente de mais de um lead fica sem lead).
+- Conversa com o Titan em `src/lib/email/conexao.ts` (nodemailer, imapflow, mailparser). O e-mail é
+  montado uma vez e o mesmo texto é enviado e guardado na pasta Enviados.
+- Fluxo em `src/lib/email/servico-email.ts`: confere o lead, reserva a vaga do limite no banco
+  (`reservar_envio_email`, travada, conta "enviando" e "enviado"), envia, e só então marca enviado,
+  registra `email_enviado` e move Lista para E-mail 1. SMTP com erro vira "falhou", devolve a vaga e não
+  registra nada.
+- Tabela `emails` (migração `20261128140000_emails.sql`). Respostas não duplicam (Message-ID único).
+- Tela `src/app/(app)/emails/` (Para aprovar, Respostas) e seção na ficha (`emails-do-lead.tsx`).
+- O Claude da nuvem não alcança o Titan: teste de conexão só pelo `status_email` no Garden publicado.
+  Localmente, dá para testar o envio com um SMTP falso (porta 2525).
+- Leitura automática de hora em hora: ainda não (decisão do Nathan: depois de validar o envio).
+
 ## Menu e telas
 
 - Menu lateral (igual ao MIDIE360): Dashboard (`/dashboard`) e Outbound (`/outbound`). Para pôr um

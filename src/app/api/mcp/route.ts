@@ -20,6 +20,15 @@ import {
 import type { CAMPOS_LEAD } from "@/lib/domain/entrada-lead";
 import { TIPOS_ATIVIDADE } from "@/lib/domain/entrada-lead";
 import { ETAPAS, MOTIVOS_DESCARTE } from "@/lib/domain/etapas";
+import {
+  aprovarRascunhos,
+  enviarEmail,
+  lerRespostas,
+  statusEmail,
+} from "@/lib/email/servico-email";
+
+// SMTP e IMAP podem levar alguns segundos
+export const maxDuration = 60;
 
 const VERSOES = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -116,6 +125,55 @@ const FERRAMENTAS = [
       required: ["id", "tipo"],
     },
   },
+  {
+    name: "enviar_email",
+    description:
+      'Envia um e-mail em texto simples para o e-mail de expansão do lead, pela caixa contato@agenciamidie.com. Recusa lead sem e-mail, "não contatar" ou descartado, e recusa quando o limite diário acabou. O rodapé "responda SAIR" é colocado sozinho. modo "rascunho" não envia: guarda para o Nathan aprovar. Se o lead estava na Lista, vai para E-mail 1.',
+    inputSchema: {
+      type: "object",
+      properties: {
+        lead_id: { type: "string" },
+        assunto: { type: "string" },
+        corpo: { type: "string", description: "Texto simples, sem HTML" },
+        modo: { type: "string", enum: ["enviar", "rascunho"], description: "Padrão: enviar" },
+      },
+      required: ["lead_id", "assunto", "corpo"],
+    },
+  },
+  {
+    name: "aprovar_rascunhos",
+    description:
+      'Envia rascunhos de e-mail, com as mesmas checagens e o limite diário. ids: lista de ids ou "todos".',
+    inputSchema: {
+      type: "object",
+      properties: {
+        ids: {
+          oneOf: [
+            { type: "array", items: { type: "string" } },
+            { type: "string", enum: ["todos"] },
+          ],
+        },
+      },
+      required: ["ids"],
+    },
+  },
+  {
+    name: "ler_respostas",
+    description:
+      "Lê a caixa de entrada e liga cada resposta ao lead (pelo e-mail original ou pelo remetente). Registra email_recebido no lead e devolve só as respostas novas. Quem pedir para sair vira não contatar e vai para Descartado.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        desde: { type: "string", description: "Data, ex.: 2026-11-28. Padrão: últimos 7 dias" },
+      },
+    },
+  },
+  {
+    name: "status_email",
+    description:
+      "Quantos e-mails ainda podem ser enviados hoje e se a conexão SMTP e IMAP está funcionando.",
+    inputSchema: { type: "object", properties: {} },
+  },
 ];
 
 type Args = Record<string, unknown>;
@@ -136,6 +194,14 @@ async function chamar(nome: string, a: Args, agente: Agente): Promise<Resposta |
       return atualizarLead(idTexto, resto, agente);
     case "registrar_atividade":
       return registrarAtividade(idTexto, resto, agente);
+    case "enviar_email":
+      return enviarEmail(String(a.lead_id ?? ""), a, agente);
+    case "aprovar_rascunhos":
+      return aprovarRascunhos(a.ids, agente.nome);
+    case "ler_respostas":
+      return lerRespostas(a.desde);
+    case "status_email":
+      return statusEmail();
     default:
       return null;
   }

@@ -9,6 +9,7 @@ import { ExternalLink, MessageCircle, X } from "lucide-react";
 import { ETAPAS, infoEtapa, type Etapa } from "@/lib/domain/etapas";
 import { linkWhatsApp, resumoLocal, type Lead, type MudancaEtapa } from "@/lib/domain/leads";
 import { historicoDoLead } from "./actions";
+import { EmailsDoLead } from "./emails-do-lead";
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", {
   timeZone: "America/Sao_Paulo",
@@ -142,6 +143,8 @@ export function FichaLead({
               </>
             ) : null}
           </dl>
+
+          <EmailsDoLead leadId={lead.id} versao={lead.etapaDesde} />
 
           <section>
             <h3 className="mb-2 text-sm font-semibold">Histórico de etapas</h3>
