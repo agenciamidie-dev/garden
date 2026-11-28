@@ -140,3 +140,14 @@ export function lerLimite(v: unknown): number {
   if (!Number.isFinite(n) || n < 1) return 50;
   return Math.min(200, Math.floor(n));
 }
+
+/**
+ * Nome que o agente diz ter (`?agente=` ou cabeçalho `x-agente`). Todos os
+ * agentes usam a mesma chave; este nome só serve para o histórico mostrar
+ * quem fez o quê. Só letras, números, espaço, ponto, hífen e sublinhado,
+ * até 40 caracteres; fora disso, vale o nome da chave.
+ */
+export function lerApelido(v: string | null | undefined): string | null {
+  const t = (v ?? "").trim();
+  return /^[\p{L}\p{N} ._-]{1,40}$/u.test(t) ? t : null;
+}

@@ -73,7 +73,9 @@ Localmente ficam em `.env.local`, que o git ignora. Na Vercel, em Settings, Envi
 - Não duplicar: o serviço procura antes (para devolver o existente com `duplicado: true`) e o índice
   único do banco segura duas gravações ao mesmo tempo (erro 23505 vira `duplicado: true`).
 - O `middleware.ts` não passa por `/api/`: lá quem protege é a chave do agente.
-- Agentes cadastrados: Frank.
+- Uma chave só para todos os agentes ("Agentes MIDIE"), por decisão do Nathan. Cada agente diz o
+  próprio nome em `?agente=` ou `x-agente` (`lerApelido`), e esse nome vai para o histórico.
+  Trocar a chave desliga todos os agentes de uma vez; todos têm as mesmas permissões.
 
 ## Menu e telas
 

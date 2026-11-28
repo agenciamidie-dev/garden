@@ -15,8 +15,11 @@ manutenção estão em [`docs/MANUTENCAO.md`](docs/MANUTENCAO.md).
 
 ## API e MCP para os agentes
 
-Cada agente tem uma chave própria (`gdn_...`). O banco guarda só o hash; a chave aparece uma vez,
-na criação. Endereço: `https://garden.agenciamidie.com`.
+Todos os agentes usam a mesma chave (`gdn_...`, cadastrada como "Agentes MIDIE"). O banco guarda só
+o hash; a chave aparece uma vez, na criação. Endereço: `https://garden.agenciamidie.com`.
+
+Cada agente diz o próprio nome em `?agente=Nome` (ou no cabeçalho `x-agente: Nome`). É esse nome
+que aparece no histórico do lead ("criado por", "movido por"). Sem ele, aparece "Agentes MIDIE".
 
 Autenticação: cabeçalho `Authorization: Bearer gdn_...` (ou `x-api-key: gdn_...`).
 
@@ -65,16 +68,17 @@ Ferramentas: `criar_lead`, `buscar_leads`, `lead_existe`, `atualizar_lead`, `mov
 Claude Code:
 
 ```bash
-claude mcp add --transport http garden https://garden.agenciamidie.com/api/mcp --header "Authorization: Bearer gdn_SUA_CHAVE"
+claude mcp add --transport http garden "https://garden.agenciamidie.com/api/mcp?agente=Frank" --header "Authorization: Bearer gdn_SUA_CHAVE"
 ```
 
 Claude Desktop (Configurações, Conectores, Adicionar conector personalizado), que não deixa pôr
-cabeçalho: use a chave no endereço, `https://garden.agenciamidie.com/api/mcp?chave=gdn_SUA_CHAVE`.
+cabeçalho: use a chave no endereço,
+`https://garden.agenciamidie.com/api/mcp?chave=gdn_SUA_CHAVE&agente=Frank`.
 
 Exemplo de uso na conversa: "use lead_existe para conferir a rede X e, se não existir, criar_lead
 com os dados da ficha".
 
-### Criar ou desligar a chave de um agente
+### Criar ou desligar uma chave
 
 Ainda sem tela: pelo SQL do Supabase. Gere uma chave `gdn_` + 40 caracteres aleatórios, grave só o
 hash SHA-256 em `agentes (nome, chave_hash)` e entregue a chave ao agente. Para desligar:

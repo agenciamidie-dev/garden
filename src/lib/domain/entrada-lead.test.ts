@@ -2,7 +2,7 @@
  * Testes da validação do que os agentes mandam.
  */
 import { describe, expect, it } from "vitest";
-import { ehTipoAtividade, lerEtapa, lerLimite, validarCampos } from "./entrada-lead";
+import { ehTipoAtividade, lerApelido, lerEtapa, lerLimite, validarCampos } from "./entrada-lead";
 
 describe("validarCampos", () => {
   it("aceita lead novo e limpa os textos", () => {
@@ -65,5 +65,18 @@ describe("leituras", () => {
   it("tipos de atividade", () => {
     expect(ehTipoAtividade("ligacao")).toBe(true);
     expect(ehTipoAtividade("visita")).toBe(false);
+  });
+});
+
+describe("lerApelido", () => {
+  it("aceita nome simples", () => {
+    expect(lerApelido(" Frank ")).toBe("Frank");
+    expect(lerApelido("Agente de e-mail")).toBe("Agente de e-mail");
+  });
+  it("recusa vazio, longo ou com símbolos", () => {
+    expect(lerApelido("")).toBeNull();
+    expect(lerApelido(null)).toBeNull();
+    expect(lerApelido("x".repeat(41))).toBeNull();
+    expect(lerApelido("<script>")).toBeNull();
   });
 });

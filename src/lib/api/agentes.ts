@@ -4,9 +4,14 @@
  * a chave. A chave vem no cabeçalho `Authorization: Bearer ...` ou
  * `x-api-key`, ou em `?chave=` (só para clientes de MCP que não deixam
  * configurar cabeçalho, como o Claude Desktop).
+ *
+ * Hoje todos os agentes usam a mesma chave ("Agentes MIDIE"). Cada um pode
+ * dizer o próprio nome em `?agente=` ou no cabeçalho `x-agente`, e é esse
+ * nome que vai para o histórico do lead.
  */
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { lerApelido } from "@/lib/domain/entrada-lead";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export function hashDaChave(chave: string): string {
@@ -42,5 +47,8 @@ export async function autenticar(req: Request): Promise<Agente | null> {
   if (!data) return null;
   // não espera: registrar o último uso não pode atrasar a resposta
   void admin.from("agentes").update({ ultimo_uso_em: new Date().toISOString() }).eq("id", data.id);
-  return { id: String(data.id), nome: String(data.nome) };
+  const apelido = lerApelido(
+    req.headers.get("x-agente") ?? new URL(req.url).searchParams.get("agente"),
+  );
+  return { id: String(data.id), nome: apelido ?? String(data.nome) };
 }
