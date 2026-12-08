@@ -7,10 +7,12 @@
  *
  * Hoje todos os agentes usam a mesma chave ("Agentes MIDIE"). Cada um pode
  * dizer o próprio nome em `?agente=` ou no cabeçalho `x-agente`, e é esse
- * nome que vai para o histórico do lead.
+ * nome que vai para o histórico do lead. Só os nomes de
+ * `src/lib/domain/agentes-liberados.ts` passam; os outros recebem 403.
  */
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
+import { agenteLiberado } from "@/lib/domain/agentes-liberados";
 import { lerApelido } from "@/lib/domain/entrada-lead";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -33,10 +35,18 @@ export function chaveDaRequisicao(req: Request): string | null {
 
 export type Agente = { id: string; nome: string };
 
-/** Agente dono da chave, ou null se a chave não existe ou foi desligada. */
-export async function autenticar(req: Request): Promise<Agente | null> {
+export type Autenticacao =
+  | { ok: true; agente: Agente }
+  | { ok: false; status: 401 | 403; erro: string };
+
+/** Agente dono da chave, ou o motivo da recusa (chave inválida ou agente pausado). */
+export async function autenticar(req: Request): Promise<Autenticacao> {
+  const invalida = { ok: false, status: 401, erro: "Chave de agente ausente ou inválida." } as const;
   const chave = chaveDaRequisicao(req);
-  if (!chave) return null;
+  if (!chave) return invalida;
+  const apelido = lerApelido(
+    req.headers.get("x-agente") ?? new URL(req.url).searchParams.get("agente"),
+  );
   const admin = createAdminClient();
   const { data } = await admin
     .from("agentes")
@@ -44,11 +54,15 @@ export async function autenticar(req: Request): Promise<Agente | null> {
     .eq("chave_hash", hashDaChave(chave))
     .eq("ativo", true)
     .maybeSingle();
-  if (!data) return null;
+  if (!data) return invalida;
+  if (!agenteLiberado(apelido)) {
+    return {
+      ok: false,
+      status: 403,
+      erro: `Agente pausado: ${apelido ?? "sem nome"} não está liberado no Garden. Pare de chamar e avise o Nathan.`,
+    };
+  }
   // não espera: registrar o último uso não pode atrasar a resposta
   void admin.from("agentes").update({ ultimo_uso_em: new Date().toISOString() }).eq("id", data.id);
-  const apelido = lerApelido(
-    req.headers.get("x-agente") ?? new URL(req.url).searchParams.get("agente"),
-  );
-  return { id: String(data.id), nome: apelido ?? String(data.nome) };
+  return { ok: true, agente: { id: String(data.id), nome: apelido ?? String(data.nome) } };
 }

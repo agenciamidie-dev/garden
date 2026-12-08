@@ -12,12 +12,10 @@ export function responder(r: Resposta) {
 }
 
 export async function comAgente(req: Request, fazer: (a: Agente) => Promise<Resposta>) {
-  const agente = await autenticar(req);
-  if (!agente) {
-    return NextResponse.json({ erro: "Chave de agente ausente ou inválida." }, { status: 401 });
-  }
+  const a = await autenticar(req);
+  if (!a.ok) return NextResponse.json({ erro: a.erro }, { status: a.status });
   try {
-    return responder(await fazer(agente));
+    return responder(await fazer(a.agente));
   } catch {
     return NextResponse.json({ erro: "Erro interno." }, { status: 500 });
   }

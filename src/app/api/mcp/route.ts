@@ -346,17 +346,14 @@ async function atender(p: Pedido, agente: Agente) {
 }
 
 export async function POST(req: Request) {
-  const agente = await autenticar(req);
-  if (!agente) {
+  const a = await autenticar(req);
+  if (!a.ok) {
     return NextResponse.json(
-      {
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32001, message: "Chave de agente ausente ou inválida." },
-      },
-      { status: 401 },
+      { jsonrpc: "2.0", id: null, error: { code: -32001, message: a.erro } },
+      { status: a.status },
     );
   }
+  const agente = a.agente;
   let corpo: unknown;
   try {
     corpo = await req.json();

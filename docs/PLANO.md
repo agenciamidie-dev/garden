@@ -15,8 +15,10 @@ Leia `CLAUDE.md`, `docs/MANUTENCAO.md` e este arquivo. Resumo do que já existe:
   sobe sozinho: 15, 25, 35 e 50 por dia a partir de 28/11. Modelos ativos do E-mail 1: "Crescimento da
   rede", "O segmento" e "Pergunta sobre a rede", com `{{link_whatsapp}}` para o WhatsApp de trabalho
   (17 99254-8558). E-mail 2 ainda sem modelo.
-- **Agentes:** uma chave para todos ("Agentes MIDIE"), cada um diz o nome em `&agente=`. Ativos: Frank
-  e Chico (criam redes, 25 por dia, só com e-mail) e Justin (rascunhos com `modelo: "rotacao"`).
+- **Agentes:** uma chave para todos ("Agentes MIDIE"), cada um diz o nome em `&agente=`. Desde
+  08/12 só o Frank está liberado (cria redes, 25 por dia, só com e-mail). Chico (fazia o mesmo que o
+  Frank) e Justin (rascunhos com `modelo: "rotacao"`) estão pausados para economizar tokens; o
+  Garden recusa as chamadas deles (`agentes-liberados.ts`).
 - **WhatsApp:** sem API, por decisão do Nathan (funil gratuito). Plano: número de prospecção no
   WhatsApp Business do tablet e tela "WhatsApp do dia" com mensagem pronta e clique humano. Ainda não
   feito; o número ainda não foi comprado.
