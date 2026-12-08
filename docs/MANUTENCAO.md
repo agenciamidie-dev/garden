@@ -92,6 +92,8 @@ A tabela `leads` já está na publicação `supabase_realtime` (migração inici
 - Uma chave só para todos os agentes ("Agentes MIDIE"), por decisão do Nathan. Cada agente diz o
   próprio nome em `?agente=` ou `x-agente` (`lerApelido`), e esse nome vai para o histórico.
   Trocar a chave desliga todos os agentes de uma vez; todos têm as mesmas permissões.
+- **Desde 08/12/2026 a chave está desligada** (`agentes.ativo = false`): nenhum agente entra.
+  O painel funciona normalmente. Para religar, volte `ativo` para `true` na tabela `agentes`.
 - Só os agentes de `src/lib/domain/agentes-liberados.ts` passam (hoje só o Frank, decisão do Nathan
   em 08/12/2026). Os outros, e quem não diz o nome, recebem 403 "Agente pausado". Para religar,
   acrescente o nome lá. A trava não para o agente: a tarefa dele no Claude precisa ser pausada,
