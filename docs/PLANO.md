@@ -2,6 +2,31 @@
 
 Atualizado em 28/11/2026. Decisões do Nathan marcadas como **decidido**.
 
+## Para retomar numa conversa nova (estado em 08/12/2026)
+
+Leia `CLAUDE.md`, `docs/MANUTENCAO.md` e este arquivo. Resumo do que já existe:
+
+- **No ar:** https://garden.agenciamidie.com (Vercel, projeto `garden`; Supabase `zvywveeojxtibovutyro`,
+  São Paulo). Login do Nathan criado. Branch de trabalho: `claude/practical-albattani-mn27st`.
+- **Telas:** Dashboard, Outbound (Lista, cadência, Descartado), Comercial (Novo lead até Fechado e
+  Perdido, com botão "Novo lead" manual), E-mails (aprovar rascunhos e respostas), Configurações
+  (modelos de e-mail em rotação).
+- **E-mail:** caixa `contato@agenciamidie.com` (Titan grátis, acesso de terceiros ativado). Limite que
+  sobe sozinho: 15, 25, 35 e 50 por dia a partir de 28/11. Modelos ativos do E-mail 1: "Crescimento da
+  rede", "O segmento" e "Pergunta sobre a rede", com `{{link_whatsapp}}` para o WhatsApp de trabalho
+  (17 99254-8558). E-mail 2 ainda sem modelo.
+- **Agentes:** uma chave para todos ("Agentes MIDIE"), cada um diz o nome em `&agente=`. Ativos: Frank
+  e Chico (criam redes, 25 por dia, só com e-mail) e Justin (rascunhos com `modelo: "rotacao"`).
+- **WhatsApp:** sem API, por decisão do Nathan (funil gratuito). Plano: número de prospecção no
+  WhatsApp Business do tablet e tela "WhatsApp do dia" com mensagem pronta e clique humano. Ainda não
+  feito; o número ainda não foi comprado.
+- **Publicar:** a Vercel publica produção pela branch `main`, que ainda não existe. Hoje a publicação é
+  feita pela API da Vercel a partir da branch de trabalho. Para publicar sozinho a cada push, crie a
+  `main` a partir da branch de trabalho (com o OK do Nathan).
+- **Pendências:** campo `ultimo_uso_em` da chave dos agentes não é gravado (o update roda sem `await`
+  e a função termina antes); contador de chamadas por agente; modelos do E-mail 2; decidir se Frank e
+  Chico fazem o mesmo trabalho; trocar a senha do e-mail (passou pelo chat).
+
 ## Objetivo
 
 CRM de prospecção ativa da MIDIE para franqueadoras (fee de R$ 1.500 + R$ 3.500 em Meta Ads por
