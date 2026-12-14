@@ -11,6 +11,7 @@ linhas sem erro (use `buscarTodas`) e `.in()` com muitos ids estoura a URL (use 
 | ------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Login e primeiro acesso               | `src/app/login/` (`actions.ts` tem a regra do primeiro acesso)                              |
 | Exigir login em toda tela             | `middleware.ts` + `src/lib/supabase/middleware.ts`                                          |
+| Tela de módulos (página inicial)      | `src/app/page.tsx` + lista em `src/lib/modulos.ts`                                          |
 | Moldura (menu lateral + conteúdo)     | `src/components/moldura.tsx`, `src/components/menu-lateral.tsx`, `src/app/(app)/layout.tsx` |
 | Dashboard                             | `src/app/(app)/dashboard/` + `src/lib/domain/dashboard.ts` (com testes)                     |
 | Outbound (kanban)                     | `src/app/(app)/outbound/quadro.tsx`                                                         |
@@ -153,10 +154,15 @@ mesma regra de não duplicar; se a rede já existir, mostra onde está e oferece
 
 ## Menu e telas
 
-- Menu lateral (igual ao MIDIE360): Dashboard, Outbound, Comercial, E-mails e Configurações. Para pôr um
+- **O Garden é uma central de módulos** (decisão do Nathan, 14/12/2026). O CRM é o primeiro módulo.
+  A tela inicial (`/`, `src/app/page.tsx`) mostra um cartão por módulo, lido de `MODULOS` em
+  `src/lib/modulos.ts`, sem menu lateral. Depois do login, quem entra cai nela. Módulo novo: faça as
+  telas e acrescente um item em `MODULOS`.
+- Menu lateral do CRM (igual ao MIDIE360): Módulos (volta para `/`), e na seção CRM: Dashboard,
+  Outbound, Comercial, E-mails e Configurações. Para pôr um
   item novo, mexa em `ITENS` (`src/components/menu-lateral.tsx`). Toda tela dentro de `src/app/(app)/`
   já exige login pelo layout.
-- `/` leva ao Dashboard; `/pipeline` (endereço antigo) leva ao Outbound.
+- `/pipeline` (endereço antigo) leva ao Outbound.
 - Tema claro/escuro: botão no menu, salvo no navegador (`garden:tema`); sem escolha, segue o aparelho.
 - **Prospect x lead (decisão do Nathan):** quem está no Outbound é prospect (não demonstrou
   interesse). Vira **lead** quem entra no Comercial, a partir de Novo lead (`ETAPAS_DE_LEAD`,

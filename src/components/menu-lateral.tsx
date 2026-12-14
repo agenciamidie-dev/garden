@@ -1,7 +1,8 @@
 "use client";
 
 /**
- * Menu lateral (igual ao do MIDIE360): logo, itens e, embaixo, tema e sair.
+ * Menu lateral do módulo CRM (igual ao do MIDIE360): logo, "Módulos" para
+ * voltar à tela inicial, itens do CRM e, embaixo, tema e sair.
  * No computador pode ser recolhido (fica salvo no navegador); no celular é
  * uma gaveta que abre pelo botão do cabeçalho.
  */
@@ -12,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Handshake,
+  LayoutGrid,
   Mail,
   PanelLeftClose,
   PanelLeftOpen,
@@ -129,6 +131,23 @@ export function MenuLateral({
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3">
+          <Link
+            href="/"
+            onClick={aoFechar}
+            title={recolhido ? "Todos os módulos" : undefined}
+            className={classeLink(false)}
+          >
+            <LayoutGrid className="size-4 shrink-0" />
+            <span className={classeNome}>Módulos</span>
+          </Link>
+          <p
+            className={cn(
+              "text-nav-muted px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wider uppercase",
+              recolhido && "md:hidden",
+            )}
+          >
+            CRM
+          </p>
           {ITENS.map((item) => {
             const ativo = pathname === item.href || pathname.startsWith(`${item.href}/`);
             const Icone = item.icone;

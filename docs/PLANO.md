@@ -32,6 +32,9 @@ Leia `CLAUDE.md`, `docs/MANUTENCAO.md` e este arquivo. Resumo do que já existe:
 
 ## Objetivo
 
+**Desde 14/12/2026 o Garden é a central do Nathan**, dividida em módulos. A tela inicial é o menu de
+módulos; o CRM abaixo é o primeiro. Os próximos módulos ainda não foram definidos.
+
 CRM de prospecção ativa da MIDIE para franqueadoras (fee de R$ 1.500 + R$ 3.500 em Meta Ads por
 mês). Um agente de IA por etapa do processo. O Nathan acompanha e assume pela tela.
 

@@ -13,7 +13,7 @@ export default function LoginPage() {
       <Logo tamanho="lg" className="text-marca-texto" />
       <div className="bg-surface border-line w-full max-w-sm rounded-2xl border p-6 shadow-sm">
         <h1 className="text-lg font-semibold">Entrar</h1>
-        <p className="text-muted mt-1 text-sm">CRM de prospecção da MIDIE</p>
+        <p className="text-muted mt-1 text-sm">Sua central de módulos</p>
         <FormularioLogin />
       </div>
     </main>

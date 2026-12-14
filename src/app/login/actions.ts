@@ -27,7 +27,7 @@ export async function entrar(_: EstadoLogin, form: FormData): Promise<EstadoLogi
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) return { erro: "E-mail ou senha incorretos.", email };
-  redirect("/dashboard");
+  redirect("/");
 }
 
 export async function primeiroAcesso(_: EstadoLogin, form: FormData): Promise<EstadoLogin> {
@@ -64,5 +64,5 @@ export async function primeiroAcesso(_: EstadoLogin, form: FormData): Promise<Es
 
   const supabase = await createClient();
   await supabase.auth.signInWithPassword({ email, password: senha });
-  redirect("/dashboard");
+  redirect("/");
 }
